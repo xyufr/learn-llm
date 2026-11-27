@@ -3,8 +3,65 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Learn LLM</title>
+  <title>Learn LLM — How Large Language Models Work, Step by Step</title>
   <meta name="description" content="Understand large language models step by step with animations and real code, following the MiniMind architecture: Tokenizer, Embedding, GQA, MoE, RMSNorm, Linear, SoftMax, DeTokenizer, and training from Pretrain to Agentic RL.">
+  <meta name="keywords" content="LLM, large language model, transformer, attention, GQA, MoE, RoPE, RMSNorm, tokenizer, BPE, KV cache, LoRA, SFT, DPO, GRPO, PPO, RLHF, MiniMind, PyTorch, tutorial, 大语言模型, 教程">
+  <meta name="author" content="xyufr">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#f6f4ef">
+  <link rel="canonical" href="https://llm.xyufr.com/">
+  <link rel="alternate" hreflang="en" href="https://llm.xyufr.com/">
+  <link rel="alternate" hreflang="fr" href="https://llm.xyufr.com/?lang=fr">
+  <link rel="alternate" hreflang="zh-CN" href="https://llm.xyufr.com/?lang=zh">
+  <link rel="alternate" hreflang="x-default" href="https://llm.xyufr.com/">
+
+  <!-- Open Graph / 社交分享 -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Learn LLM">
+  <meta property="og:url" content="https://llm.xyufr.com/">
+  <meta property="og:title" content="Learn LLM — How Large Language Models Work, Step by Step">
+  <meta property="og:description" content="Watch data flow through a large language model: step-by-step animations synced line by line with real PyTorch code, from the tokenizer to Agentic RL.">
+  <meta property="og:image" content="https://llm.xyufr.com/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Learn LLM — how a large language model works, step by step">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="fr_FR">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Learn LLM — How Large Language Models Work, Step by Step">
+  <meta name="twitter:description" content="Step-by-step animations synced with real PyTorch code, from the tokenizer to Agentic RL.">
+  <meta name="twitter:image" content="https://llm.xyufr.com/og.png">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://llm.xyufr.com/#website",
+        "url": "https://llm.xyufr.com/",
+        "name": "Learn LLM",
+        "inLanguage": ["en", "fr", "zh-CN"]
+      },
+      {
+        "@type": "LearningResource",
+        "@id": "https://llm.xyufr.com/#guide",
+        "name": "Learn LLM — How Large Language Models Work, Step by Step",
+        "url": "https://llm.xyufr.com/",
+        "description": "An animated, step-by-step guide to how a large language model works, following the MiniMind architecture, with every animation synced to real PyTorch code.",
+        "image": "https://llm.xyufr.com/og.png",
+        "learningResourceType": "Interactive tutorial",
+        "educationalLevel": "Intermediate",
+        "isAccessibleForFree": true,
+        "inLanguage": ["en", "fr", "zh-CN"],
+        "isPartOf": { "@id": "https://llm.xyufr.com/#website" },
+        "author": { "@type": "Person", "name": "xyufr", "url": "https://github.com/xyufr" },
+        "teaches": ["Tokenizer (byte-level BPE)", "Input Embedding", "Transformer layer", "Grouped-Query Attention", "RoPE", "Mixture of Experts", "RMSNorm", "LM Head", "SoftMax sampling", "KV Cache", "Pretraining", "Supervised Fine-Tuning", "LoRA", "DPO", "PPO / GRPO / CISPO", "Tool use", "Agentic RL", "Knowledge distillation"]
+      }
+    ]
+  }
+  </script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23cdb2e8'/><text x='16' y='22' font-size='15' text-anchor='middle' font-family='Georgia' font-style='italic' font-weight='700' fill='%23d9231d'>LM</text></svg>">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -25,7 +82,37 @@
   </header>
   <div class="layout">
     <nav id="sidebar" class="sidebar"></nav>
-    <main id="main" class="main"></main>
+    <main id="main" class="main">
+      <!-- 静态内容：供不执行 JS 的爬虫与无 JS 环境阅读，main.js 渲染章节时会替换 -->
+      <article class="chapter">
+        <h1>Learn LLM — How Large Language Models Work, Step by Step</h1>
+        <p>Watch data flow, step by step, through a large language model. Following the MiniMind architecture, every chapter has a step-by-step animation of how data is processed, synced line by line with real PyTorch code — from the tokenizer to the output layer, and on to training (Pretrain → SFT → LoRA → DPO → PPO/GRPO/CISPO → Tool Use → Agentic RL → Adaptive Thinking → Distillation).</p>
+        <h2>Chapters</h2>
+        <ol>
+          <li><a href="#/overview">00 The Big Picture — from "hello" to "world"</a></li>
+          <li><a href="#/tokenizer">01 Tokenizer — Text → Bytes → BPE merges → Token IDs</a></li>
+          <li><a href="#/embedding">02 Input Embedding — Token IDs → Dense Vectors</a></li>
+          <li><a href="#/transformer">03 Transformer Layer — from "Attention Is All You Need" to a Decoder-only LLM</a></li>
+          <li><a href="#/gqa">03.1 GQA — Grouped-Query Attention · RoPE · Causal Mask</a></li>
+          <li><a href="#/moe">03.2 MoE-FFN — Mixture of Experts: Router · Top-M · Weighted Sum</a></li>
+          <li><a href="#/rmsnorm">04 RMSNorm — Root Mean Square Layer Normalization</a></li>
+          <li><a href="#/linear">05 Linear (LM Head) — Hidden State → Logits over the Vocabulary</a></li>
+          <li><a href="#/softmax">06 SoftMax &amp; Sampling — Logits → Probabilities → Next Token</a></li>
+          <li><a href="#/detokenizer">07 DeTokenizer — Token IDs → Bytes → UTF-8 Text</a></li>
+          <li><a href="#/generate">08 Autoregressive Generation &amp; KV Cache</a></li>
+          <li><a href="#/pretrain">09 Pretrain — Next-Token Prediction on Raw Text</a></li>
+          <li><a href="#/sft">10 SFT — Supervised Fine-Tuning</a></li>
+          <li><a href="#/lora">11 LoRA — Low-Rank Adaptation</a></li>
+          <li><a href="#/dpo">12 RLHF · DPO — Direct Preference Optimization</a></li>
+          <li><a href="#/rlaif">13 RLAIF · PPO / GRPO / CISPO</a></li>
+          <li><a href="#/tooluse">14 Tool Use — tool_call → execute → tool_response</a></li>
+          <li><a href="#/agentic">15 Agentic RL — Multi-turn Rollout · Delayed Reward</a></li>
+          <li><a href="#/think">16 Adaptive Thinking — think on demand</a></li>
+          <li><a href="#/distill">17 Knowledge Distillation — black-box &amp; white-box</a></li>
+        </ol>
+        <noscript><p>This guide is interactive: please enable JavaScript to play the animations.</p></noscript>
+      </article>
+    </main>
   </div>
 
   <script>
@@ -37,6 +124,12 @@
       if (q) localStorage.setItem('lang', l);
       window.LANG = l;
       document.documentElement.lang = { en: 'en', fr: 'fr', zh: 'zh-CN' }[l];
+      /* 带 ?lang= 访问时，canonical / og:url 指向对应语言版本（与 hreflang 一致） */
+      if (q && l !== 'en') {
+        var u = 'https://llm.xyufr.com/?lang=' + l;
+        document.querySelector('link[rel=canonical]').href = u;
+        document.querySelector('meta[property="og:url"]').content = u;
+      }
       if (l !== 'zh') document.write('<script src="i18n/' + l + '.js"><\/script>');
     })();
   </script>

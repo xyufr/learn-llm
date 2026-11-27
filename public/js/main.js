@@ -78,7 +78,8 @@
     document.body.classList.remove('side-open');
     document.body.style.setProperty('--accent', c.color);
     [...side.querySelectorAll('.side-a')].forEach(a => a.classList.toggle('on', a.dataset.id === c.id));
-    document.title = `${c.title} · Learn LLM`;
+    // 首页（全景章）保留 index.html 中的完整 SEO 标题
+    document.title = i === 0 ? `Learn LLM — ${L('看数据如何一步步流过一个大语言模型')}` : `${c.title} · Learn LLM`;
 
     const prev = chs[i - 1], next = chs[i + 1];
     main.append(

@@ -68,7 +68,9 @@ npm run deploy
 
 ```
 public/
-  index.html
+  index.html            # 含 SEO：meta / Open Graph / hreflang / JSON-LD / 无 JS 时的静态章节目录
+  robots.txt, sitemap.xml
+  og.png                # 社交分享图（源文件 tools/og/og.svg）
   css/style.css
   js/tokenizer-data.js  # MiniMind 真实词表 + BPE 合并规则（Apache-2.0）
   js/core.js            # DOM 工具、矩阵运算、代码高亮、Stepper 分步动画引擎、BPE 分词器
