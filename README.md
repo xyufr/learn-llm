@@ -62,7 +62,7 @@ npx wrangler login
 npm run deploy
 ```
 
-部署完成后会得到 `https://learn-llm.<你的子域>.workers.dev`。
+部署完成后会得到 `https://llm.<你的子域>.workers.dev`。
 
 ## 目录结构
 
