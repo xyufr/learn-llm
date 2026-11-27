@@ -1,0 +1,333 @@
+1nbzk98
+Pretraining
+Pré-entraînement
+1erex7l
+Training
+Entraînement
+fbuq8x
+So far we’ve covered how the model <b>computes</b>; from this chapter on we cover how it <b>learns</b>. Pretraining makes a randomly initialized model read huge amounts of plain text with a single goal: <b>predict the next token</b> (“word chaining”). Facts, grammar and common sense are all compressed into the parameters in the process. MiniMind uses <code>pretrain_t2t.jsonl</code>, one <code>{"text": "..."}</code> per line.
+Jusqu’ici nous avons vu comment le modèle <b>calcule</b> ; à partir de ce chapitre, nous voyons comment il <b>apprend</b>. Le pré-entraînement fait lire à un modèle initialisé au hasard d’énormes quantités de texte brut, avec un seul objectif : <b>prédire le token suivant</b> (« faire la suite des mots »). Faits, grammaire et bon sens sont tous compressés dans les paramètres au passage. MiniMind utilise <code>pretrain_t2t.jsonl</code>, un <code>{"text": "..."}</code> par ligne.
+19385xo
+Add bos / eos, pad
+Ajout de bos / eos, padding
+sxxpsa
+The text is encoded first, then <code>&lt;|im_start|&gt;</code> (bos, id 1) and <code>&lt;|im_end|&gt;</code> (eos, id 2) are added at the ends, and <code>&lt;|endoftext|&gt;</code> (pad, id 0) pads up to <code>max_seq_len</code> (340 by default for MiniMind pretraining).
+Le texte est d’abord encodé, puis on ajoute <code>&lt;|im_start|&gt;</code> (bos, id 1) et <code>&lt;|im_end|&gt;</code> (eos, id 2) aux extrémités, et <code>&lt;|endoftext|&gt;</code> (pad, id 0) complète jusqu’à <code>max_seq_len</code> (340 par défaut pour le pré-entraînement de MiniMind).
+uy8u53
+labels: a copy, with padding set to -100
+labels : une copie, avec le padding mis à -100
+rtc7kj
+The labels are just the input itself. Padding positions are set to <code>-100</code>, which cross-entropy ignores. Note: the Dataset does <b>not</b> shift anything — the shift happens inside the model.
+Les étiquettes sont simplement l’entrée elle-même. Les positions de padding sont mises à <code>-100</code>, ignorées par l’entropie croisée. Attention : le Dataset ne fait <b>aucun</b> décalage — il a lieu à l’intérieur du modèle.
+1tws9jq
+Shift by one: position i predicts token i+1
+Décalage d’un cran : la position i prédit le token i+1
+72bmxi
+<code>logits[:, :-1]</code> is aligned with <code>labels[:, 1:]</code>: seeing <code>&lt;|im_start|&gt;</code> must predict <code>I</code>, seeing <code>I</code> must predict <code>Ġlove</code>… The causal mask ensures each position only sees itself and earlier tokens, so <b>one sample trains T−1 prediction tasks at once</b>.
+<code>logits[:, :-1]</code> est aligné avec <code>labels[:, 1:]</code> : en voyant <code>&lt;|im_start|&gt;</code> il faut prédire <code>I</code>, en voyant <code>I</code> il faut prédire <code>Ġlove</code>… Le masque causal garantit que chaque position ne voit qu’elle-même et les tokens précédents : <b>un seul exemple entraîne T−1 tâches de prédiction à la fois</b>.
+qko75s
+Freshly initialized: every position is guessing
+Juste initialisé : chaque position devine au hasard
+e542i
+After training: the right answer gets more probability
+Après entraînement : la bonne réponse devient plus probable
+1h7dxbr
+Backprop + update: the loss curve
+Rétropropagation + mise à jour : la courbe de perte
+1k1h6xf
+Backpropagating the loss gives each parameter’s gradient, and AdamW updates the parameters against the gradient. MiniMind’s pretraining defaults: lr = 5e-4, batch 32, 8 gradient-accumulation steps, gradient clipping 1.0, 2 epochs, with the learning rate decaying on a cosine from lr to 0.1·lr (dashed line).
+La rétropropagation de la perte donne le gradient de chaque paramètre, et AdamW met à jour les paramètres dans le sens opposé au gradient. Réglages par défaut du pré-entraînement de MiniMind : lr = 5e-4, batch de 32, 8 pas d’accumulation de gradient, écrêtage du gradient à 1.0, 2 époques, avec un taux d’apprentissage décroissant en cosinus de lr à 0,1·lr (pointillés).
+1u8zyr2
+The life of one pretraining sample
+La vie d’un exemple de pré-entraînement
+i53m5u
+train_pretrain.py / lm_dataset.py (excerpt from MiniMind source)
+train_pretrain.py / lm_dataset.py (extrait du code source de MiniMind)
+icdg4q
+training steps (relative)
+pas d’entraînement (relatif)
+1m00wx2
+-100 = no loss
+-100 = pas de perte
+1kvrtol
+Cross-entropy at each position: −log p(the correct next token)
+Entropie croisée à chaque position : −log p(le bon token suivant)
+gwuihe
+What does pretraining learn?
+Qu’apprend le pré-entraînement ?
+15lz6tu
+Knowledge
+Connaissances
+1v9fmrz
+“The first emperor in Chinese history was ____”: to complete this correctly, the model has to store the fact in its parameters.
+« Le premier empereur de l’histoire de la Chine était ____ » : pour compléter correctement, le modèle doit stocker ce fait dans ses paramètres.
+u156ql
+Language patterns
+Régularités du langage
+152wdct
+Grammar, collocations, punctuation, mixing languages… all are statistical regularities of “the next word”.
+Grammaire, collocations, ponctuation, mélange de langues… ce sont toutes des régularités statistiques du « mot suivant ».
+181ngnr
+What it can’t do yet
+Ce qu’il ne sait pas encore faire
+1vd6d1b
+A pretrained model only continues text; it doesn’t “answer”. Ask it “Who are you?” and it may carry on inventing more questions. Learning the chat format is the job of SFT in the next chapter.
+Un modèle pré-entraîné ne fait que continuer le texte ; il ne « répond » pas. Demandez-lui « Qui es-tu ? » et il risque d’enchaîner sur d’autres questions. Apprendre le format de conversation est le rôle du SFT, au chapitre suivant.
+1mdpzsx
+Why doesn’t the loss go down to 0? Because language is inherently uncertain: many words can follow “Today I ate ____”. Even the best model can only give the right probability distribution, not a certain answer.
+Pourquoi la perte ne descend-elle pas à 0 ? Parce que le langage est intrinsèquement incertain : beaucoup de mots peuvent suivre « Aujourd’hui j’ai mangé ____ ». Même le meilleur modèle ne peut donner que la bonne distribution de probabilité, pas une réponse certaine.
+10jbxsg
+A randomly initialized model treats all 6400 words almost equally, so p(correct) ≈ 1/6400 and the cross-entropy at every position is −log p ≈ ln 6400 = <b>{0}</b>. That’s where the pretraining loss curve starts.
+Un modèle initialisé au hasard traite les 6400 mots presque à égalité : p(correct) ≈ 1/6400, et l’entropie croisée à chaque position vaut −log p ≈ ln 6400 = <b>{0}</b>. C’est le point de départ de la courbe de perte du pré-entraînement.
+fxn7w4
+Average loss = <b>{0}</b>
+Perte moyenne = <b>{0}</b>
+85ynak
+After training on lots of text, the model gives clearly higher probability to the correct next word, and the loss drops to {0}. The first position is the hardest (a sentence can start with anything); later positions have more context and are easier. Positions with <code>-100</code> are excluded from the average.
+Après un entraînement sur beaucoup de texte, le modèle attribue une probabilité nettement plus élevée au bon mot suivant, et la perte descend à {0}. La première position est la plus difficile (une phrase peut commencer par n’importe quoi) ; les suivantes ont plus de contexte et sont plus faciles. Les positions à <code>-100</code> sont exclues de la moyenne.
+paxz6h
+padding contributes no loss
+le padding ne compte pas dans la perte
+1iy3vvk
+inside MiniMindForCausalLM.forward: logits and labels are shifted by one
+dans MiniMindForCausalLM.forward : logits et labels sont décalés d’un cran
+1q5nz5i
+train_pretrain.py main loop (excerpt)
+boucle principale de train_pretrain.py (extrait)
+yuyik9
+bf16 mixed precision
+précision mixte bf16
+xmio5s
+aux_loss: MoE load balancing (0 for dense models)
+aux_loss : équilibrage de charge du MoE (0 pour un modèle dense)
+1eme17i
+gradient accumulation
+accumulation de gradient
+1iynbf8
+trainer_utils.py (warmup omitted)
+trainer_utils.py (warmup omis)
+jq4imw
+cosine annealing: lr -> 0.1·lr
+recuit cosinus : lr -> 0,1·lr
+qrogs0
+SFT: Supervised Fine-Tuning
+SFT : affinage supervisé
+1qxecen
+A pretrained model only continues text. SFT (Supervised Fine-Tuning) keeps training on many multi-turn <b>“user asks → assistant answers”</b> conversations, teaching the model role structures like <code>system / user / assistant / tool</code> and when to stop (by emitting <code>&lt;|im_end|&gt;</code>). The loss function is <b>exactly the same</b> as in pretraining; the only difference is that <b>loss is computed only on the assistant’s reply tokens</b>.
+Un modèle pré-entraîné ne fait que continuer le texte. Le SFT (Supervised Fine-Tuning) poursuit l’entraînement sur de nombreuses conversations multi-tours <b>« l’utilisateur demande → l’assistant répond »</b>, pour apprendre au modèle des structures de rôles comme <code>system / user / assistant / tool</code> et le moment de s’arrêter (en émettant <code>&lt;|im_end|&gt;</code>). La fonction de perte est <b>exactement la même</b> qu’au pré-entraînement ; la seule différence est que <b>la perte n’est calculée que sur les tokens de réponse de l’assistant</b>.
+1nuxeg6
+Hello
+Bonjour
+1c8en9
+Hello!
+Bonjour !
+f982qj
+Goodbye
+Au revoir
+thbini
+Goodbye!
+Au revoir !
+1fepcjg
+One SFT sample
+Un exemple de SFT
+1qf79u4
+Each line of MiniMind’s SFT data (<code>sft_t2t.jsonl</code>) is a <code>conversations</code> list. Here is the example from the README: a two-turn conversation.
+Chaque ligne des données SFT de MiniMind (<code>sft_t2t.jsonl</code>) est une liste <code>conversations</code>. Voici l’exemple du README : une conversation en deux tours.
+lc3tdf
+Randomly add a system message (20%)
+Ajout aléatoire d’un message system (20 %)
+gbvpmy
+So the model handles both “with” and “without” a system prompt, 20% of samples randomly get a system message, e.g. “You are minimind, a small but useful language model.” (assume it wasn’t drawn here). Samples with tools are kept as they are.
+Pour que le modèle gère les cas « avec » et « sans » prompt système, 20 % des exemples reçoivent au hasard un message system, par ex. « You are minimind, a small but useful language model. » (supposons qu’il n’a pas été tiré ici). Les exemples avec outils sont conservés tels quels.
+gup4oo
+Apply the chat template
+Application du modèle de conversation
+iocelg
+<code>apply_chat_template</code> joins the messages into one text. Note that MiniMind’s template adds <code>&lt;think&gt;\n\n&lt;/think&gt;\n\n</code> (an empty thought) to <b>every assistant message</b>, in the Qwen3 style.
+<code>apply_chat_template</code> assemble les messages en un seul texte. Notez que le modèle de MiniMind ajoute <code>&lt;think&gt;\n\n&lt;/think&gt;\n\n</code> (une réflexion vide) à <b>chaque message de l’assistant</b>, dans le style de Qwen3.
+ro5osz
+Drop the empty thought with 80% probability
+Suppression de la réflexion vide avec 80 % de probabilité
+4ahnfq
+The empty thinking tag is removed with 80% probability and kept 20% of the time, so the model sees both formats — setting up the “adaptive thinking” of chapter 16. Here we assume it was removed.
+La balise de réflexion vide est supprimée avec 80 % de probabilité et conservée 20 % du temps : le modèle voit ainsi les deux formats — ce qui prépare la « réflexion adaptative » du chapitre 16. Ici, on suppose qu’elle a été supprimée.
+2uhwb3
+Scan for assistant spans, build labels
+Recherche des segments assistant, construction des labels
+k9i8pd
+Tokens with a green underline take part in training: the two assistant replies plus their <code>&lt;|im_end|&gt;\n</code>. What the user says is only context — the model doesn’t learn “how to talk like the user”. Inside the model, the loss is computed exactly as in pretraining (shifted cross-entropy, <code>ignore_index=-100</code>).
+Les tokens soulignés en vert participent à l’entraînement : les deux réponses de l’assistant et leur <code>&lt;|im_end|&gt;\n</code>. Ce que dit l’utilisateur ne sert que de contexte — le modèle n’apprend pas « à parler comme l’utilisateur ». Dans le modèle, la perte est calculée exactement comme au pré-entraînement (entropie croisée décalée, <code>ignore_index=-100</code>).
+1jf1fe7
+Turning a conversation into a training sample
+Transformer une conversation en exemple d’entraînement
+uzo5as
+lm_dataset.py (excerpt from MiniMind source)
+lm_dataset.py (extrait du code source de MiniMind)
+17ubl2d
+You are minimind, a small but useful language model.
+You are minimind, a small but useful language model.
+j23jlu
+SFT key points
+Points clés du SFT
+1gncbnb
+Not just “learning a format”
+Pas seulement « apprendre un format »
+je42xm
+MiniMind’s mainline SFT data is 14GB, including instruction following, multi-turn dialogue, reasoning data and about 100k tool-call samples. At this scale it’s close to “mid-training”: it keeps pouring knowledge and behaviour patterns into the model.
+Les données SFT principales de MiniMind font 14 Go : suivi d’instructions, dialogues multi-tours, données de raisonnement et environ 100k exemples d’appels d’outils. À cette échelle, on est proche du « mid-training » : on continue d’injecter connaissances et comportements dans le modèle.
+18m1r6
+Hyperparameters
+Hyperparamètres
+xd634s
+<code>train_full_sft.py</code> defaults: learning rate <b>1e-5</b> (50× smaller than pretraining’s 5e-4, to avoid forgetting), batch 16, <code>max_seq_len</code> 768, 2 epochs.
+Réglages par défaut de <code>train_full_sft.py</code> : taux d’apprentissage <b>1e-5</b> (50× plus petit que les 5e-4 du pré-entraînement, pour éviter l’oubli), batch de 16, <code>max_seq_len</code> 768, 2 époques.
+mcqnzw
+Learning to “stop”
+Apprendre à « s’arrêter »
+vef4ik
+Because <code>&lt;|im_end|&gt;</code> is in the labels too, the model learns to emit it when the answer is done; at inference, generation stops as soon as it appears (chapter 08).
+Comme <code>&lt;|im_end|&gt;</code> fait aussi partie des labels, le modèle apprend à l’émettre quand la réponse est finie ; à l’inférence, la génération s’arrête dès qu’il apparaît (chapitre 08).
+colciw
+After SFT the model is an assistant you can chat with. LoRA in the next chapter is a “budget” version of SFT; DPO / RLAIF after that keep optimizing with “good vs bad” comparisons or scores.
+Après le SFT, le modèle est un assistant avec lequel on peut discuter. Le LoRA du chapitre suivant est une version « économique » du SFT ; ensuite, DPO / RLAIF poursuivent l’optimisation avec des comparaisons « bon vs mauvais » ou des scores.
+1esszqr
+Tokenize: {0} tokens
+Tokenisation : {0} tokens
+u4ce14
+Encoded with MiniMind’s real tokenizer (these ids match the official tokenizer exactly), then padded to <code>max_seq_len</code> (768 by default for SFT).
+Encodé avec le vrai tokenizer de MiniMind (ces ids correspondent exactement au tokenizer officiel), puis complété jusqu’à <code>max_seq_len</code> (768 par défaut pour le SFT).
+1i8lfql
+Scan left to right: on <code>&lt;|im_start|&gt;assistant\n</code> (ids {0}) start recording labels, until <code>&lt;|im_end|&gt;\n</code> (ids {1}) — the end marker itself is learned too. Every other position is <code>-100</code>.
+Parcours de gauche à droite : à <code>&lt;|im_start|&gt;assistant\n</code> (ids {0}) on commence à enregistrer des labels, jusqu’à <code>&lt;|im_end|&gt;\n</code> (ids {1}) — le marqueur de fin est lui aussi appris. Toutes les autres positions valent <code>-100</code>.
+15604bx
+Only {0} / {1} tokens contribute to the loss
+Seuls {0} / {1} tokens comptent dans la perte
+1hxq6ah
+Tokens in the loss: <b>{0}</b> / {1}
+Tokens dans la perte : <b>{0}</b> / {1}
+r95d10
+20% chance of adding a random system message
+20 % de chances d’ajouter un message system aléatoire
+1afctkz
+80% chance of removing the empty thinking tag
+80 % de chances de supprimer la balise de réflexion vide
+w57xpy
+found "<|im_start|>assistant\n"
+"<|im_start|>assistant\n" trouvé
+dlhd2d
+found "<|im_end|>\n"
+"<|im_end|>\n" trouvé
+ybc09j
+learn both the reply and the end marker
+apprendre la réponse et le marqueur de fin
+1o9gjz
+LoRA: Low-Rank Adaptation
+LoRA : adaptation de rang faible
+1mql4m3
+Full fine-tuning stores gradients and optimizer state for every parameter, which costs a lot of memory and tends to “learn the new, forget the old”. <b>LoRA</b> freezes the original weight W and adds a low-rank side path: <code>h = Wx + B·A·x</code>, where A is <code>r × d</code>, B is <code>d × r</code>, and r is much smaller than d. Only A and B are trained, and afterwards B·A can be added straight back into W, with zero extra inference cost.
+L’affinage complet stocke gradients et état de l’optimiseur pour chaque paramètre, ce qui coûte cher en mémoire et tend à « apprendre le nouveau en oubliant l’ancien ». <b>LoRA</b> gèle le poids d’origine W et ajoute une dérivation de rang faible : <code>h = Wx + B·A·x</code>, où A est <code>r × d</code>, B est <code>d × r</code>, et r est bien plus petit que d. Seuls A et B sont entraînés, puis B·A peut être réintégré directement dans W, sans aucun surcoût à l’inférence.
+1xzgqhh
+Freeze the original weight W
+Geler le poids d’origine W
+1d8plbw
+Add a side path: A random, B all zeros
+Ajouter une dérivation : A aléatoire, B entièrement nul
+jg6jl7
+Training: only A and B get gradients
+Entraînement : seuls A et B reçoivent des gradients
+6idrs0
+After backprop only A and B are updated. After a few rounds of training B is no longer 0.
+Après la rétropropagation, seuls A et B sont mis à jour. Après quelques itérations, B n’est plus nul.
+wh3jh6
+ΔW = B · A: a rank-r matrix
+ΔW = B · A : une matrice de rang r
+1adwmpd
+Forward: h = Wx + B·A·x
+Passe avant : h = Wx + B·A·x
+1h8zw6k
+During inference/training both paths run in parallel: the original path Wx plus the side path B(Ax). The side path squeezes down to r dims and back up, so it’s cheap. By default <code>lora_alpha = rank</code>, so scaling = 1.
+À l’inférence comme à l’entraînement, les deux chemins s’exécutent en parallèle : le chemin d’origine Wx plus la dérivation B(Ax). La dérivation compresse en r dimensions puis remonte, elle est donc peu coûteuse. Par défaut <code>lora_alpha = rank</code>, donc scaling = 1.
+qzzw5m
+Merge: W′ = W + ΔW
+Fusion : W′ = W + ΔW
+kym68c
+After training, <code>merge_lora</code> adds ΔW back into W, producing an ordinary model file with no extra inference latency. Or don’t merge: keep one base model plus several small LoRA files (e.g. lora_medical, lora_identity) and switch between them as needed.
+Après l’entraînement, <code>merge_lora</code> réintègre ΔW dans W et produit un fichier de modèle ordinaire, sans latence supplémentaire à l’inférence. On peut aussi ne pas fusionner : garder un modèle de base plus plusieurs petits fichiers LoRA (par ex. lora_medical, lora_identity) et passer de l’un à l’autre selon les besoins.
+1ufjvng
+How many LoRA parameters does MiniMind actually have?
+Combien de paramètres LoRA MiniMind a-t-il vraiment ?
+af9kpc
+LoRA: freeze W, learn only a low-rank update
+LoRA : geler W, n’apprendre qu’une mise à jour de rang faible
+1sl8ibd
+model_lora.py / train_lora.py (excerpt from MiniMind source)
+model_lora.py / train_lora.py (extrait du code source de MiniMind)
+1pxbecd
+🔒 frozen
+🔒 gelé
+1keq2e1
+merged weights
+poids fusionnés
+lnybrx
+When should you use LoRA?
+Quand utiliser LoRA ?
+1tz5g3u
+The MiniMind README’s advice: when you want to quickly adapt to a specialized domain (e.g. medical Q&A, <code>lora_medical</code>) or change the model’s self-identity (<code>lora_identity</code>) <b>while keeping its general abilities</b>, LoRA is the first choice. With enough data you can also do full SFT, but be careful to mix in general data to avoid overfitting to the domain samples.
+Le conseil du README de MiniMind : pour adapter rapidement le modèle à un domaine spécialisé (par ex. questions médicales, <code>lora_medical</code>) ou modifier son identité (<code>lora_identity</code>) <b>tout en conservant ses capacités générales</b>, LoRA est le premier choix. Avec suffisamment de données, on peut aussi faire un SFT complet, mais en veillant à mélanger des données générales pour éviter le surapprentissage sur le domaine.
+9xeete
+Default hyperparameters
+Hyperparamètres par défaut
+93wi92
+rank = 16, alpha = rank (scaling = 1), learning rate 1e-4 (10× SFT’s: few parameters, and B starts from zero, so it needs to learn faster), 10 epochs. <code>train_lora.py</code> can even finish on a CPU.
+rank = 16, alpha = rank (scaling = 1), taux d’apprentissage 1e-4 (10× celui du SFT : peu de paramètres, et B part de zéro, il doit donc apprendre plus vite), 10 époques. <code>train_lora.py</code> peut même tourner jusqu’au bout sur CPU.
+12qr9zi
+Why initialize B to 0?
+Pourquoi initialiser B à 0 ?
+7mbhwc
+If A and B were both random, the side path would add noise to the model from the start and damage what SFT learned. B = 0 guarantees training starts exactly from the original model.
+Si A et B étaient tous deux aléatoires, la dérivation ajouterait du bruit au modèle dès le départ et abîmerait ce que le SFT a appris. B = 0 garantit que l’entraînement part exactement du modèle d’origine.
+p17rle
+Take one {0}×{1} linear layer as an example. W comes from the SFT model and is <b>never updated</b> during LoRA training (no gradients, no Adam state).
+Prenons comme exemple une couche linéaire {0}×{1}. W vient du modèle SFT et n’est <b>jamais mis à jour</b> pendant l’entraînement LoRA (ni gradients, ni état Adam).
+1tsabom
+A squeezes {0} dims down to r = {1}, and B lifts them back to {2}. B starts at 0, so initially <b>B·A = 0</b> and the output is identical to the original model — training starts smoothly from the “original model”. (The real A has std = 0.02; values are enlarged here for visibility.)
+A compresse {0} dimensions en r = {1}, et B les remonte à {2}. B part de 0, donc au début <b>B·A = 0</b> et la sortie est identique à celle du modèle d’origine — l’entraînement démarre en douceur depuis le « modèle d’origine ». (Le vrai A a un écart-type de 0,02 ; les valeurs sont agrandies ici pour la lisibilité.)
+6t935n
+B ({0}×{1}) times A ({2}×{3}) gives a {4}×{5} ΔW. It looks full, but its rank is at most {6}: every row is a linear combination of A’s two rows. LoRA’s assumption is that <b>the change needed for fine-tuning is itself low-rank</b>.
+B ({0}×{1}) multiplié par A ({2}×{3}) donne un ΔW de {4}×{5}. Elle paraît pleine, mais son rang est au plus {6} : chaque ligne est une combinaison linéaire des deux lignes de A. L’hypothèse de LoRA est que <b>la modification nécessaire à l’affinage est elle-même de rang faible</b>.
+5bd9eu
+Difference between Wx and h = B·A·x, max change {0}
+Différence entre Wx et h = B·A·x, changement max {0}
+1gmgx79
+<code>apply_lora</code> only adds LoRA to linear layers where <b>input dim = output dim</b>. In minimind-3 (d=768), only each layer’s <code>q_proj</code> (768→8×96) and <code>o_proj</code> qualify: 8 layers × 2 × (768×16 + 16×768) = <b>{0}M</b> parameters, about <b>{1}%</b> of the 64M model. k/v_proj (768→384), the FFN (768→2432) and lm_head don’t qualify.
+<code>apply_lora</code> n’ajoute LoRA qu’aux couches linéaires dont <b>dimension d’entrée = dimension de sortie</b>. Dans minimind-3 (d=768), seuls <code>q_proj</code> (768→8×96) et <code>o_proj</code> de chaque couche remplissent la condition : 8 couches × 2 × (768×16 + 16×768) = <b>{0}M</b> paramètres, soit environ <b>{1} %</b> du modèle de 64M. k/v_proj (768→384), le FFN (768→2432) et lm_head ne la remplissent pas.
+1119drx
+LoRA parameters: <b>{0}</b> (rank = 16)
+Paramètres LoRA : <b>{0}</b> (rank = 16)
+1ndivo2
+rank ≤ {0}
+rang ≤ {0}
+7k9ykq
+default alpha = rank -> 1.0
+alpha par défaut = rank -> 1.0
+bbedzc
+low-rank matrix A: d -> r
+matrice de rang faible A : d -> r
+1wd4hgv
+low-rank matrix B: r -> d
+matrice de rang faible B : r -> d
+wuxckh
+A: Gaussian init
+A : initialisation gaussienne
+1pby1nj
+B: all-zero init => ΔW = 0 at the start
+B : initialisation à zéro => ΔW = 0 au départ
+14bqbnh
+only on square layers
+uniquement sur les couches carrées
+1rovdmu
+train_lora.py: freeze everything, train only parameters with lora in their name
+train_lora.py : tout geler, n’entraîner que les paramètres dont le nom contient lora
+1e6l5p8
+merge_lora: add the update back into the original weights and export a regular model
+merge_lora : réintégrer la mise à jour dans les poids d’origine et exporter un modèle classique

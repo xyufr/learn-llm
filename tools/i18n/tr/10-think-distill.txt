@@ -1,0 +1,261 @@
+1rhzmir
+Adaptive Thinking
+Réflexion adaptative
+odn7z4
+Reasoning models first write out their thinking inside <code>&lt;think&gt;…&lt;/think&gt;</code> before answering — more accurate on hard problems, but wasteful when they ponder simple ones. MiniMind doesn’t train a separate “thinking model”; instead, “whether to think explicitly” is pushed down into the <b>chat template</b>: the same model switches with an <code>open_thinking</code> flag. Training mixes <b>empty-thought</b> and <b>real-thought</b> data and uses rewards to constrain thinking length, so the model gradually learns to “think when it should, answer directly when it can”.
+Les modèles de raisonnement écrivent d’abord leur réflexion dans <code>&lt;think&gt;…&lt;/think&gt;</code> avant de répondre — plus justes sur les problèmes difficiles, mais c’est du gaspillage quand ils réfléchissent longuement à des questions simples. MiniMind n’entraîne pas de « modèle qui réfléchit » séparé : la décision de « réfléchir explicitement ou non » est reléguée au <b>modèle de conversation (chat template)</b> — le même modèle bascule via un drapeau <code>open_thinking</code>. L’entraînement mélange des données à <b>réflexion vide</b> et à <b>vraie réflexion</b>, et utilise des récompenses pour contraindre la longueur de réflexion, de sorte que le modèle apprend peu à peu à « réfléchir quand il le faut, répondre directement quand il le peut ».
+v416eu
+A class has 40 students and 6 more boys than girls. How many boys are there?
+Une classe compte 40 élèves, avec 6 garçons de plus que de filles. Combien y a-t-il de garçons ?
+dgye1g
+Let the number of girls be x, so there are x+6 boys.\nx + (x+6) = 40 → x = 17.\nBoys = 17 + 6 = 23.
+Soit x le nombre de filles ; il y a donc x+6 garçons.\nx + (x+6) = 40 → x = 17.\nGarçons = 17 + 6 = 23.
+k7hrno
+open_thinking = 0: inject an empty thought
+open_thinking = 0 : injecter une réflexion vide
+1cweecf
+The template writes <code>&lt;think&gt;\n\n&lt;/think&gt;\n\n</code> right at the start of the assistant turn; the thinking area is already “closed”, so the model can only answer directly.
+Le modèle de conversation écrit <code>&lt;think&gt;\n\n&lt;/think&gt;\n\n</code> dès le début du tour assistant ; la zone de réflexion est déjà « fermée », le modèle ne peut que répondre directement.
+1hl0i3p
+There are 23 boys.<|im_end|>
+Il y a 23 garçons.<|im_end|>
+jsbgy4
+open_thinking = 1: only an opening <think>
+open_thinking = 1 : seulement un <think> ouvrant
+riqhn7
+The template places only the opening tag; the model first writes its reasoning, emits <code>&lt;/think&gt;</code> (id 26) itself, then writes the answer. Same weights, two behaviours.
+Le modèle de conversation ne place que la balise ouvrante ; le modèle écrit d’abord son raisonnement, émet lui-même <code>&lt;/think&gt;</code> (id 26), puis la réponse. Mêmes poids, deux comportements.
+jk6r7f
+SFT: let the model see both formats
+SFT : montrer les deux formats au modèle
+hquim9
+Training samples with <code>reasoning_content</code> render a full thought; for the rest, the empty thinking tag is removed with 80% probability and kept 20% of the time. So the model sees three forms: full thinking, empty thinking, and no thinking tag at all.
+Les exemples d’entraînement avec <code>reasoning_content</code> produisent une réflexion complète ; pour les autres, la balise de réflexion vide est supprimée avec 80 % de probabilité et conservée 20 % du temps. Le modèle voit donc trois formes : réflexion complète, réflexion vide, et aucune balise de réflexion.
+1tf951k
+<think>…reasoning…</think>
+<think>…raisonnement…</think>
+1utjiyr
+(no tag)
+(pas de balise)
+311jd5
+RLAIF: thinking turned on for half the samples
+RLAIF : réflexion activée pour la moitié des exemples
+uefzo7
+In the RL stage, each question is sampled with the “thinking on” template with probability <code>thinking_ratio = 0.5</code>, so both modes receive reward signals.
+Pendant la phase de RL, chaque question est échantillonnée avec le modèle de conversation « réflexion activée » avec une probabilité <code>thinking_ratio = 0.5</code> : les deux modes reçoivent donc des signaux de récompense.
+45ja3m
+Rewards constrain thinking length
+Les récompenses contraignent la longueur de réflexion
+1t31d95
+Thinking content of 20–300 characters earns +1.0; too short (perfunctory) or too long (going in circles) gets −0.5. <code>&lt;/think&gt;</code> appearing exactly once earns +0.25, otherwise −0.25. These format scores add to the reward-model score, pushing the model to keep its thinking “just long enough”.
+Une réflexion de 20 à 300 caractères rapporte +1,0 ; trop courte (bâclée) ou trop longue (qui tourne en rond), −0,5. <code>&lt;/think&gt;</code> présent exactement une fois rapporte +0,25, sinon −0,25. Ces scores de format s’ajoutent au score du modèle de récompense et poussent le modèle à garder une réflexion « juste assez longue ».
+7fvzp2
+8 chars
+8 car.
+1o4ufyk
+150 chars
+150 car.
+1ss97er
+520 chars
+520 car.
+7kwdv7
+Switch on demand at inference
+Basculer à la demande à l’inférence
+s0s1ej
+The CLI (<code>--open_thinking 1</code>), the OpenAI-compatible API and the WebUI all support this switch. Note: the README says that with thinking and tool calls both on, the small model can’t yet reliably output its thinking, because training data with both together is missing.
+La CLI (<code>--open_thinking 1</code>), l’API compatible OpenAI et la WebUI prennent toutes en charge ce commutateur. Remarque : le README indique qu’avec réflexion et appels d’outils activés ensemble, le petit modèle ne produit pas encore sa réflexion de façon fiable, faute de données d’entraînement combinant les deux.
+n8vnhy
+One model, two ways to answer
+Un seul modèle, deux façons de répondre
+eephgr
+chat_template / lm_dataset.py / train_grpo.py (excerpts)
+chat_template / lm_dataset.py / train_grpo.py (extraits)
+cwuujq
+thinking length (chars)
+longueur de réflexion (caractères)
+agn1o1
+thinking-related reward
+récompense liée à la réflexion
+rsoycs
+Thinking formats in SFT data (illustrative)
+Formats de réflexion dans les données SFT (illustratif)
+1fzh1hm
+Why “adaptive”?
+Pourquoi « adaptative » ?
+n1gbui
+“Adaptive” works on two levels: first, the <b>user</b> can switch it on demand (off for casual chat, on for math problems); second, during training the model has seen both “answering correctly with an empty thought” and “hard problems that need thinking”, and has been rewarded for appropriate thinking length — so even with thinking on, it adjusts how long it thinks to the problem’s difficulty.
+« Adaptative » joue à deux niveaux : d’abord, l’<b>utilisateur</b> peut l’activer à la demande (désactivée pour une discussion légère, activée pour un problème de maths) ; ensuite, pendant l’entraînement, le modèle a vu à la fois « répondre juste avec une réflexion vide » et « des problèmes difficiles qui demandent de réfléchir », et a été récompensé pour une longueur de réflexion adaptée — si bien que, même réflexion activée, il ajuste la durée de sa réflexion à la difficulté.
+422e4e
+Since 2026-03 MiniMind has removed the separate <code>train_reason.py</code> and <code>reason_*.pth</code> weights; thinking is now done entirely through the chat template + SFT + RLAIF. The thinking data mainly comes from distilling Qwen3-series reasoning data (see “black-box distillation” in the next chapter).
+Depuis 2026-03, MiniMind a supprimé le <code>train_reason.py</code> séparé et les poids <code>reason_*.pth</code> ; la réflexion passe désormais entièrement par le modèle de conversation + SFT + RLAIF. Les données de réflexion proviennent surtout de la distillation des données de raisonnement de la série Qwen3 (voir la « distillation boîte noire » au chapitre suivant).
+1qxo55w
+---- chat_template (Jinja, excerpt): the switch only affects what is injected at the start of the assistant turn ----
+---- chat_template (Jinja, extrait) : le commutateur n’affecte que ce qui est injecté au début du tour assistant ----
+d6843
+{{- '<think>\n' }}                      # on: just an opening tag; the model continues with its thinking
+{{- '<think>\n' }}                      # activé : seulement une balise ouvrante ; le modèle poursuit avec sa réflexion
+1nr80xf
+{{- '<think>\n\n</think>\n\n' }}        # off: inject an empty thought; the model answers directly
+{{- '<think>\n\n</think>\n\n' }}        # désactivé : injecter une réflexion vide ; le modèle répond directement
+7xnoeh
+---- SFT: empty thought removed with 80% probability, kept 20% (lm_dataset.py) ----
+---- SFT : réflexion vide supprimée avec 80 % de probabilité, conservée 20 % (lm_dataset.py) ----
+teh6ga
+---- RLAIF: thinking on for half the samples (RLAIFDataset) ----
+---- RLAIF : réflexion activée pour la moitié des exemples (RLAIFDataset) ----
+105is08
+---- Rewards: constrain thinking length and format (train_grpo.py) ----
+---- Récompenses : contraindre longueur et format de la réflexion (train_grpo.py) ----
+1yrujho
+---- Switch at inference (OpenAI-compatible API) ----
+---- Bascule à l’inférence (API compatible OpenAI) ----
+5wc48o
+Model Distillation
+Distillation de modèles
+1731c9k
+Distillation
+Distillation
+1vi5erh
+Distillation lets a small model (the student) learn from a large model (the teacher). <b>Black-box distillation</b> just does SFT on text generated by the teacher (hard labels); MiniMind’s mainline uses this heavily, e.g. tool-call data synthesized by qwen3-4b and Qwen3 reasoning data. <b>White-box distillation</b> goes further: it fits the teacher’s <b>entire probability distribution</b> at every position (soft labels), so the student learns not just “the right answer” but also the teacher’s relative preferences among candidate words.
+La distillation permet à un petit modèle (l’élève) d’apprendre d’un grand modèle (le professeur). La <b>distillation boîte noire</b> se contente d’un SFT sur du texte généré par le professeur (étiquettes dures) ; la branche principale de MiniMind l’utilise beaucoup, par ex. les données d’appels d’outils synthétisées par qwen3-4b et les données de raisonnement de Qwen3. La <b>distillation boîte blanche</b> va plus loin : elle ajuste toute la <b>distribution de probabilité</b> du professeur à chaque position (étiquettes souples), si bien que l’élève apprend non seulement « la bonne réponse », mais aussi les préférences relatives du professeur entre les mots candidats.
+1wa5x6g
+apples
+les pommes
+1jck2lj
+bananas
+les bananes
+qojsra
+watermelon
+la pastèque
+1voxsr9
+strawberries
+les fraises
+1qdckxk
+grapes
+le raisin
+1wsiiq3
+mangoes
+les mangues
+2pep3g
+oranges
+les oranges
+1pg5toj
+durian
+le durian
+1gyoc1e
+Teacher and student each process the same input
+Le professeur et l’élève traitent chacun la même entrée
+1v901no
+The input is “My favourite fruit is”, and we look at the next position (only 8 candidate words drawn). The teacher runs forward under <code>no_grad</code> with frozen parameters; both must <b>share the same tokenizer</b> so their vocabularies line up position by position.
+L’entrée est « Mon fruit préféré, c’est », et on regarde la position suivante (seuls 8 mots candidats sont dessinés). Le professeur fait sa passe avant sous <code>no_grad</code>, paramètres gelés ; les deux doivent <b>partager le même tokenizer</b> pour que leurs vocabulaires s’alignent position par position.
+15psl7x
+Teacher: a large model (e.g. the MoE version); student: the small model being trained
+Professeur : un grand modèle (par ex. la version MoE) ; élève : le petit modèle à entraîner
+gwv671
+The student’s distribution
+La distribution de l’élève
+1wp108k
+Before training, the student’s distribution is very different from the teacher’s: it prefers bananas and gives durian quite a lot of probability.
+Avant l’entraînement, la distribution de l’élève est très différente de celle du professeur : il préfère les bananes et accorde une probabilité notable au durian.
+rrs01z
+KL(p_t ‖ p_s): word-by-word differences
+KL(p_t ‖ p_s) : les écarts mot par mot
+15uabcl
+Plus the hard-label cross-entropy
+Plus l’entropie croisée sur l’étiquette dure
+1lidqzb
+Training: the student’s distribution moves toward the teacher’s
+Entraînement : la distribution de l’élève se rapproche de celle du professeur
+oe7tt3
+As training goes on, the student’s logits are pulled toward the teacher’s, and both the KL and the CE fall — the student learns not only “apples” but also the teacher’s ranking of the other fruits.
+Au fil de l’entraînement, les logits de l’élève sont attirés vers ceux du professeur, et la KL comme la CE diminuent — l’élève apprend non seulement « les pommes », mais aussi le classement des autres fruits selon le professeur.
+1er2ssq
+White-box distillation: fit the teacher’s entire distribution
+Distillation boîte blanche : ajuster toute la distribution du professeur
+193uj7
+train_distillation.py (excerpt from MiniMind source)
+train_distillation.py (extrait du code source de MiniMind)
+1v79r3k
+My favourite fruit is ___
+Mon fruit préféré, c’est ___
+1ijeu8y
+Teacher p_t (soft labels)
+Professeur p_t (étiquettes souples)
+1c3qm18
+Student p_s
+Élève p_s
+lq5al7
+Per-word KL contribution p_t·log(p_t/p_s)
+Contribution KL par mot p_t·log(p_t/p_s)
+14tgd7w
+Try it: how temperature changes the soft labels
+Essayez : comment la température modifie les étiquettes souples
+krmlt9
+Teacher distribution softmax(z / T)
+Distribution du professeur softmax(z / T)
+ugkct7
+Black-box distillation
+Distillation boîte noire
+o5fxug
+L = CE(y<sub>teacher</sub>, p<sub>student</sub>). Needs only the teacher’s <b>output text</b>, so any closed-source API can be the teacher — essentially SFT on teacher-generated data. It teaches answers, style and behaviour patterns.
+L = CE(y<sub>teacher</sub>, p<sub>student</sub>). Il suffit du <b>texte produit</b> par le professeur : n’importe quelle API propriétaire peut jouer ce rôle — c’est au fond un SFT sur des données générées par le professeur. On apprend les réponses, le style et les comportements.
+1xtbl9z
+White-box distillation
+Distillation boîte blanche
+7g4czi
+L = α·CE + (1−α)·T²·KL(p<sub>t</sub><sup>T</sup> ‖ p<sub>s</sub><sup>T</sup>). Needs the teacher’s logits (you must have its weights and the same vocabulary), but carries more information. MiniMind’s <code>train_distillation.py</code> demonstrates a MoE teacher → dense student combination.
+L = α·CE + (1−α)·T²·KL(p<sub>t</sub><sup>T</sup> ‖ p<sub>s</sub><sup>T</sup>). Il faut les logits du professeur (donc ses poids et le même vocabulaire), mais l’information est plus riche. Le <code>train_distillation.py</code> de MiniMind montre une combinaison professeur MoE → élève dense.
+10tnp4
+Connection to chapter 06
+Lien avec le chapitre 06
+1lw4ylj
+The temperature here is the same thing as the sampling temperature: logits are divided by T before softmax in both cases.
+La température ici est la même que celle de l’échantillonnage : dans les deux cas, les logits sont divisés par T avant le softmax.
+194e5tz
+Congratulations — you’ve gone through the complete training pipeline, from “random initialization” to “an assistant that can think and use tools”. Next step: head to the <a href="https://github.com/jingyaogong/minimind" target="_blank" rel="noopener">MiniMind repository</a> and run it yourself!
+Félicitations — vous avez parcouru tout le pipeline d’entraînement, de « l’initialisation aléatoire » à « un assistant qui sait réfléchir et utiliser des outils ». Prochaine étape : rendez-vous sur le <a href="https://github.com/jingyaogong/minimind" target="_blank" rel="noopener">dépôt MiniMind</a> et lancez-le vous-même !
+wfonuf
+The teacher’s soft labels: softmax(z / T), T = {0}
+Les étiquettes souples du professeur : softmax(z / T), T = {0}
+cymsdi
+A hard label only says “the answer is apples”; soft labels also say “bananas and strawberries are fairly likely, durian unlikely”. A temperature T > 1 flattens the distribution and amplifies this <b>“dark knowledge”</b>.
+Une étiquette dure dit seulement « la réponse est les pommes » ; les étiquettes souples disent aussi « bananes et fraises sont assez probables, le durian peu probable ». Une température T > 1 aplatit la distribution et amplifie ce <b>« savoir caché » (dark knowledge)</b>.
+1xxnahh
+KL = Σ p<sub>t</sub>·log(p<sub>t</sub>/p<sub>s</sub>). Words the teacher finds likely but the student under-weights (like apples) contribute most. Here KL = {0}; multiplied by T² = {1} it becomes <b>{2}</b> (temperature shrinks gradients by 1/T², so multiplying back keeps their magnitude).
+KL = Σ p<sub>t</sub>·log(p<sub>t</sub>/p<sub>s</sub>). Les mots que le professeur juge probables mais que l’élève sous-pondère (comme les pommes) contribuent le plus. Ici KL = {0} ; multipliée par T² = {1}, elle vaut <b>{2}</b> (la température réduit les gradients d’un facteur 1/T², on remultiplie pour garder leur ordre de grandeur).
+17hsgc0
+The true next word in the data is “apples”: CE = −log p<sub>s</sub>(apples) = <b>{0}</b> (T = 1). Total loss = {1}·CE + {2}·T²·KL = <b>{3}</b>.
+Le vrai mot suivant dans les données est « les pommes » : CE = −log p<sub>s</sub>(pommes) = <b>{0}</b> (T = 1). Perte totale = {1}·CE + {2}·T²·KL = <b>{3}</b>.
+hsfq72
+step {0}: CE = {1}, T²·KL = {2}, loss = <b>{3}</b>
+étape {0} : CE = {1}, T²·KL = {2}, perte = <b>{3}</b>
+15zcg5b
+soft labels
+étiquettes souples
+1jw0vu0
+multiply by T² to keep the gradient magnitude
+multiplier par T² pour garder l’ordre de grandeur des gradients
+32dgot
+train_distillation.py main loop (excerpt)
+boucle principale de train_distillation.py (extrait)
+dk75a8
+reply part only
+partie réponse seulement
+odon3m
+student
+élève
+1ngvvu
+teacher frozen
+professeur gelé
+17z0b0h
+align vocabularies
+aligner les vocabulaires
+ttomou
+1) Ground-truth CE (hard labels)
+1) CE sur la vérité terrain (étiquettes dures)
+16io8ni
+2) Distillation loss (soft labels)
+2) Perte de distillation (étiquettes souples)
+1d5uq3h
+3) total loss = alpha * CE + (1 - alpha) * Distill       defaults alpha=0.5, temperature=1.5
+3) perte totale = alpha * CE + (1 - alpha) * Distill       par défaut alpha=0.5, temperature=1.5

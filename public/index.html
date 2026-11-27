@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Learn LLM</title>
+  <meta name="description" content="Understand large language models step by step with animations and real code, following the MiniMind architecture: Tokenizer, Embedding, GQA, MoE, RMSNorm, Linear, SoftMax, DeTokenizer, and training from Pretrain to Agentic RL.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23cdb2e8'/><text x='16' y='22' font-size='15' text-anchor='middle' font-family='Georgia' font-style='italic' font-weight='700' fill='%23d9231d'>LM</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <button id="menuBtn" class="menu-btn" aria-label="Menu">☰</button>
+    <a class="brand" href="#/"><span class="brand-l">L</span>earn <span class="brand-l">LLM</span></a>
+    <span class="tagline"></span>
+    <nav class="ext">
+      <select id="langSel" class="lang-sel" aria-label="Language" autocomplete="off">
+        <option value="en">English</option>
+        <option value="fr">Français</option>
+        <option value="zh">中文</option>
+      </select>
+      <a href="https://github.com/jingyaogong/minimind" target="_blank" rel="noopener">MiniMind ↗</a>
+      <a href="https://nlp.seas.harvard.edu/annotated-transformer/" target="_blank" rel="noopener">Annotated Transformer ↗</a>
+    </nav>
+  </header>
+  <div class="layout">
+    <nav id="sidebar" class="sidebar"></nav>
+    <main id="main" class="main"></main>
+  </div>
+
+  <script>
+    /* 语言：?lang= 参数 > 本地记忆 > 默认英语 */
+    (function () {
+      var q = new URLSearchParams(location.search).get('lang');
+      var l = q || localStorage.getItem('lang') || 'en';
+      if (['en', 'fr', 'zh'].indexOf(l) < 0) l = 'en';
+      if (q) localStorage.setItem('lang', l);
+      window.LANG = l;
+      document.documentElement.lang = { en: 'en', fr: 'fr', zh: 'zh-CN' }[l];
+      if (l !== 'zh') document.write('<script src="i18n/' + l + '.js"><\/script>');
+    })();
+  </script>
+  <script src="js/tokenizer-data.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/mha-annotated.js"></script>
+  <script src="js/ch-overview.js"></script>
+  <script src="js/ch-tokenizer.js"></script>
+  <script src="js/ch-embedding.js"></script>
+  <script src="js/ch-transformer.js"></script>
+  <script src="js/ch-gqa.js"></script>
+  <script src="js/ch-moe.js"></script>
+  <script src="js/ch-rmsnorm.js"></script>
+  <script src="js/ch-linear.js"></script>
+  <script src="js/ch-softmax.js"></script>
+  <script src="js/ch-detokenizer.js"></script>
+  <script src="js/ch-generate.js"></script>
+  <script src="js/ch-pretrain.js"></script>
+  <script src="js/ch-sft.js"></script>
+  <script src="js/ch-lora.js"></script>
+  <script src="js/ch-dpo.js"></script>
+  <script src="js/ch-rlaif.js"></script>
+  <script src="js/ch-tooluse.js"></script>
+  <script src="js/ch-agentic.js"></script>
+  <script src="js/ch-think.js"></script>
+  <script src="js/ch-distill.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

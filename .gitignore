@@ -1,0 +1,10 @@
+node_modules/
+.wrangler/
+.dev.vars
+.DS_Store
+.claude/
+__pycache__/
+# i18n 脚本生成的中间文件（可由 extract.py 重新生成）
+tools/i18n/todo/
+tools/i18n/all.json
+tools/i18n/missing.json

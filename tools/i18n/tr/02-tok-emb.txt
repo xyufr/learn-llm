@@ -1,0 +1,177 @@
+1lk40qt
+Tokenizer
+Tokenizer
+gv0kra
+Data flow
+Flux de données
+lfknwc
+Neural networks can only process numbers. The tokenizer cuts a string into individual <b>tokens</b> and maps each to an integer id. MiniMind uses <b>byte-level BPE (Byte-Pair Encoding)</b> with a vocabulary of 6400: any text is first turned into UTF-8 bytes, then common byte combinations are glued into longer tokens according to the “merge rules” learned during training.
+Les réseaux de neurones ne savent traiter que des nombres. Le tokenizer découpe une chaîne en <b>tokens</b> et associe à chacun un identifiant entier. MiniMind utilise un <b>BPE au niveau des octets (Byte-Pair Encoding)</b> avec un vocabulaire de 6400 : tout texte est d’abord converti en octets UTF-8, puis les combinaisons d’octets fréquentes sont fusionnées en tokens plus longs selon les « règles de fusion » apprises à l’entraînement.
+14zid60
+UTF-8 encoding: text → bytes
+Encodage UTF-8 : texte → octets
+2s6891
+Each character is first encoded as 1–4 bytes (1 for English letters, 3 for Chinese characters). There are only 256 possible bytes, so <b>any text can be represented</b> — there is no such thing as an “unknown word”. For display, the space byte is written as <code>Ġ</code>, and bytes that can’t be shown on their own are written in hex, e.g. <code>&lt;e4&gt;</code>.
+Chaque caractère est d’abord encodé sur 1 à 4 octets (1 pour une lettre latine, 3 pour un caractère chinois). Il n’existe que 256 octets possibles, donc <b>n’importe quel texte peut être représenté</b> — il n’y a pas de « mot inconnu ». Pour l’affichage, l’octet espace est noté <code>Ġ</code>, et les octets non affichables seuls sont écrits en hexadécimal, par ex. <code>&lt;e4&gt;</code>.
+xc9pd9
+Same rule; jumping straight to the result here.
+Même règle ; on saute directement au résultat.
+1f36qxl
+Vocabulary lookup: token → id
+Recherche dans le vocabulaire : token → id
+u7yoin
+Try it
+Essayez
+mwolck
+Type any text (English, Chinese, …) and see how it gets split (using MiniMind’s real vocabulary and merge rules — results are identical to the official tokenizer)
+Saisissez n’importe quel texte (anglais, chinois…) et observez son découpage (avec le vrai vocabulaire et les vraies règles de fusion de MiniMind — résultats identiques au tokenizer officiel)
+14e88fx
+Where do the BPE merge rules come from?
+D’où viennent les règles de fusion BPE ?
+11j59mt
+The merge rules are <b>trained</b> on a large corpus: starting from 256 bytes, repeatedly count the most frequent adjacent pair, merge it into a new token and record it, until the vocabulary reaches the target size (6400 for MiniMind). Rules recorded earlier have a smaller rank and take priority during encoding.
+Les règles de fusion sont <b>apprises</b> sur un grand corpus : en partant de 256 octets, on compte de façon répétée la paire adjacente la plus fréquente, on la fusionne en un nouveau token et on l’enregistre, jusqu’à atteindre la taille de vocabulaire visée (6400 pour MiniMind). Les règles enregistrées en premier ont un rang plus petit et sont prioritaires à l’encodage.
+h01int
+MiniMind’s vocabulary is tiny (6400). The upside: the embedding and output layers have few parameters (6400×768≈4.9M, and they are shared), so a small model can spend its parameters on “thinking”. The downside: Chinese text is often split into more tokens, making sequences longer. Models like Qwen have vocabularies of over a hundred thousand.
+Le vocabulaire de MiniMind est minuscule (6400). Avantage : les couches d’embedding et de sortie ont peu de paramètres (6400×768≈4,9M, et elles sont partagées), un petit modèle peut donc consacrer ses paramètres à « réfléchir ». Inconvénient : le texte chinois est souvent découpé en plus de tokens, ce qui allonge les séquences. Des modèles comme Qwen ont des vocabulaires de plus de cent mille tokens.
+5lyc0r
+Special tokens and the chat template
+Tokens spéciaux et modèle de conversation
+cxcuxp
+Besides ordinary text, the vocabulary contains a few special tokens that mark structure. MiniMind uses the ChatML style (same as Qwen3): <code>&lt;|im_start|&gt;</code> doubles as bos (id 1), <code>&lt;|im_end|&gt;</code> is eos (id 2), and <code>&lt;|endoftext|&gt;</code> is pad (id 0):
+Outre le texte ordinaire, le vocabulaire contient quelques tokens spéciaux qui marquent la structure. MiniMind utilise le style ChatML (comme Qwen3) : <code>&lt;|im_start|&gt;</code> sert aussi de bos (id 1), <code>&lt;|im_end|&gt;</code> est l’eos (id 2) et <code>&lt;|endoftext|&gt;</code> est le pad (id 0) :
+1cixog1
+When the model generates <code>&lt;|im_end|&gt;</code>, it knows “this turn is over” and stops. Note that with <code>add_generation_prompt=True</code> the template injects an empty thinking block <code>&lt;think&gt;\n\n&lt;/think&gt;</code> by default — see chapter 16.
+Quand le modèle génère <code>&lt;|im_end|&gt;</code>, il sait que « ce tour est terminé » et s’arrête. Notez qu’avec <code>add_generation_prompt=True</code>, le modèle de conversation injecte par défaut un bloc de réflexion vide <code>&lt;think&gt;\n\n&lt;/think&gt;</code> — voir le chapitre 16.
+18t5f8u
+{0} characters → {1} bytes → <b>{2} tokens</b> ({3} merges in total)
+{0} caractères → {1} octets → <b>{2} tokens</b> ({3} fusions au total)
+1qm0di3
+Merge ({0}, {1}) → {2}
+Fusion ({0}, {1}) → {2}
+1b6d9a9
+Among all current adjacent pairs, <code>({0}, {1})</code> has the highest merge priority (rank = <b>{2}</b>; smaller merges first), so all <b>{3}</b> occurrences are merged into a new token.
+Parmi toutes les paires adjacentes actuelles, <code>({0}, {1})</code> a la plus haute priorité de fusion (rang = <b>{2}</b> ; plus petit = fusionné en premier), donc ses <b>{3}</b> occurrences sont fusionnées en un nouveau token.
+1uom7ol
+Current merge rule, rank <b>{0}</b>: <code>{1}</code> + <code>{2}</code>
+Règle de fusion actuelle, rang <b>{0}</b> : <code>{1}</code> + <code>{2}</code>
+1npi0a3
+The remaining {0} merges
+Les {0} fusions restantes
+12c519b
+Merging is done, leaving <b>{0}</b> tokens. A final vocabulary lookup gives the id sequence <code>[{1}]</code>. In MiniMind’s vocabulary, ids 0–35 are special tokens (including <code>&lt;think&gt;</code>, <code>&lt;tool_call&gt;</code>, …), 36–291 are the 256 single bytes, and the remaining 6108 are tokens created by BPE merges — 6400 in total.
+Les fusions sont terminées : il reste <b>{0}</b> tokens. Une dernière recherche dans le vocabulaire donne la séquence d’ids <code>[{1}]</code>. Dans le vocabulaire de MiniMind, les ids 0–35 sont des tokens spéciaux (dont <code>&lt;think&gt;</code>, <code>&lt;tool_call&gt;</code>…), 36–291 sont les 256 octets simples, et les 6108 restants sont des tokens issus des fusions BPE — 6400 au total.
+9849du
+Output: <code>input_ids = [{0}]</code> &nbsp; shape {1}
+Sortie : <code>input_ids = [{0}]</code> &nbsp; forme {1}
+19601q1
+BPE encoding of "{0}"
+Encodage BPE de « {0} »
+ifkso1
+① text -> UTF-8 bytes; each byte is an initial token
+① texte -> octets UTF-8 ; chaque octet est un token initial
+yzvqtr
+② among all adjacent pairs, find the one with the highest merge priority (smallest rank)
+② parmi toutes les paires adjacentes, trouver celle de plus haute priorité (rang le plus petit)
+19a80p9
+nothing left to merge
+plus rien à fusionner
+105m8o7
+③ merge every occurrence of the best pair into a new token
+③ fusionner chaque occurrence de la meilleure paire en un nouveau token
+19hq87v
+④ vocabulary lookup: token -> id
+④ recherche dans le vocabulaire : token -> id
+19pl5ix
+count every adjacent pair
+compter chaque paire adjacente
+19asxfc
+the most frequent pair
+la paire la plus fréquente
+10m7mc7
+record the merge rule and its rank
+enregistrer la règle de fusion et son rang
+13jsvvc
+apply this merge to the corpus
+appliquer cette fusion au corpus
+9oyogj
+MiniMind’s tokenizer
+le tokenizer de MiniMind
+v4a9ws
+shape [1, T]
+forme [1, T]
+1ufzpl6
+Input Embedding
+Input Embedding
+j6aj5o
+A token id is just a number; its value means nothing (id 281 is not “bigger” than id 5). The embedding layer is a learnable <b>V × D</b> table: row i is the vector representation of the token with id i. “Embedding” simply means <b>looking up one row by id</b>. After training, words with similar meanings end up with nearby vectors.
+Un id de token n’est qu’un numéro ; sa valeur n’a aucun sens (l’id 281 n’est pas « plus grand » que l’id 5). La couche d’embedding est une table apprenable <b>V × D</b> : la ligne i est la représentation vectorielle du token d’id i. « Plonger » (embed) un token consiste simplement à <b>lire une ligne selon son id</b>. Après l’entraînement, les mots de sens proche ont des vecteurs proches.
+221bj3
+Input: token id sequence
+Entrée : séquence d’ids de tokens
+segm5m
+Another view: one-hot × W
+Autre point de vue : one-hot × W
+1sue15f
+Embedding lookup
+Lecture dans la table d’embeddings
+c27erf
+Embedding table W
+Table d’embeddings W
+renj0n
+[V, D], only some rows shown
+[V, D], seules certaines lignes sont affichées
+18i7lo0
+Output h
+Sortie h
+1ttwgln
+Why not use the id itself?
+Pourquoi ne pas utiliser l’id lui-même ?
+zajazh
+If the id (say 281) were fed in as a number, the model would wrongly assume “281 is bigger than 5” and “282 is close to 281” — relationships that mean nothing. Embedding gives every token its own <b>independent, learnable</b> vector, letting the model discover during training which words are similar and which tend to appear together.
+Si l’id (par exemple 281) était fourni tel quel comme nombre, le modèle supposerait à tort que « 281 est plus grand que 5 » et que « 282 est proche de 281 » — des relations dénuées de sens. L’embedding attribue à chaque token un vecteur <b>indépendant et apprenable</b>, laissant le modèle découvrir pendant l’entraînement quels mots sont proches et lesquels apparaissent ensemble.
+11q4by
+6400 × 768 ≈ <b>4.9M</b> parameters, about 7.7% of the 64M minimind-3. With Qwen2’s 150k vocabulary this layer alone would need 116M parameters — more than the whole model. That’s why MiniMind sticks to a small vocabulary.
+6400 × 768 ≈ <b>4,9M</b> paramètres, soit environ 7,7 % des 64M de minimind-3. Avec le vocabulaire de 150k de Qwen2, cette seule couche demanderait 116M de paramètres — plus que le modèle entier. C’est pourquoi MiniMind garde un petit vocabulaire.
+1d97u8l
+Weight tying
+Partage des poids (weight tying)
+wj1uyu
+MiniMind makes the embedding table and the output layer <code>lm_head</code> share the same matrix: one maps “id → vector”, the other maps “vector → a score for every id”. You’ll meet it again in chapter 05.
+MiniMind fait partager la même matrice à la table d’embeddings et à la couche de sortie <code>lm_head</code> : l’une fait « id → vecteur », l’autre « vecteur → un score pour chaque id ». Vous la retrouverez au chapitre 05.
+do2jy1
+Where is the position information?
+Où est l’information de position ?
+18afeug
+An embedding encodes only “which word”, not “at which position”. The original Transformer adds a sinusoidal positional encoding here; MiniMind instead uses <b>RoPE</b> (rotary position embedding) inside attention (see chapter 03.1).
+Un embedding n’encode que « quel mot », pas « à quelle position ». Le Transformer original ajoute ici un encodage positionnel sinusoïdal ; MiniMind utilise plutôt <b>RoPE</b> (encodage positionnel rotatif) à l’intérieur de l’attention (voir le chapitre 03.1).
+10ig6k9
+The id sequence from the previous chapter, <code>[{0}]</code>, with shape <code>[1, {1}]</code>.
+La séquence d’ids du chapitre précédent, <code>[{0}]</code>, de forme <code>[1, {1}]</code>.
+aspc99
+Lookup: id {0} ({1})
+Lecture : id {0} ({1})
+m4qcd7
+Using id <b>{0}</b> as the row number, take row {1} of the embedding table; its {2} numbers become the vector for <code>{3}</code>, placed in row {4} of the output.
+En utilisant l’id <b>{0}</b> comme numéro de ligne, on lit la ligne {1} de la table d’embeddings ; ses {2} nombres deviennent le vecteur de <code>{3}</code>, placé à la ligne {4} de la sortie.
+rh3pus
+We get the hidden state h: [1, {0}, {1}]
+On obtient l’état caché h : [1, {0}, {1}]
+1ji147h
+Every token has become a {0}-dimensional vector (D = 768 in minimind-3). This matrix is the input to all subsequent Transformer layers and is called the <b>hidden state h</b> throughout this site. Note that the embedding table itself is a parameter and is updated by gradients during training.
+Chaque token est devenu un vecteur de dimension {0} (D = 768 dans minimind-3). Cette matrice est l’entrée de toutes les couches Transformer suivantes ; sur ce site on l’appelle l’<b>état caché h</b>. Notez que la table d’embeddings est elle-même un paramètre, mis à jour par les gradients pendant l’entraînement.
+4nzjiu
+Write the id as a one-hot vector of length V (only position id is 1) and multiply by the whole table W: the result is exactly row id of W. So an embedding is just a <b>linear layer without bias</b> that uses a lookup instead of a multiplication, skipping a huge number of multiplications by zero.
+Écrivez l’id comme un vecteur one-hot de longueur V (seule la position id vaut 1) et multipliez-le par toute la table W : le résultat est exactement la ligne id de W. Un embedding n’est donc qu’une <b>couche linéaire sans biais</b> qui remplace la multiplication par une lecture, évitant une énorme quantité de multiplications par zéro.
+155wtol
+a big [V, D] table: row i is the vector of the token with id = i
+une grande table [V, D] : la ligne i est le vecteur du token d’id = i
+10l1vg3
+default dropout = 0.0
+dropout par défaut = 0.0
+1dtq4oz
+lookup -> [B, T, D]
+lecture -> [B, T, D]
+7g8qp
+a lookup is equivalent to one-hot vector × weight matrix
+une lecture équivaut à vecteur one-hot × matrice de poids

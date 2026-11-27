@@ -1,0 +1,255 @@
+1qtfk8n
+Tool Use
+Appel d’outils (Tool Use)
+1171dhb
+A small model can’t reliably compute 256×37, and it doesn’t know what time it is. <b>Tool calling</b> lets the model emit a structured <code>&lt;tool_call&gt;</code> when needed; an <b>external program</b> parses and executes it, puts the result back into the context with <code>&lt;tool_response&gt;</code>, and the model gives its final answer based on it. The model itself does only one thing: <b>generate text</b> — a tool call is just text in a special format. MiniMind’s tool-calling ability is already folded into the mainline SFT data (about 100k samples synthesized by qwen3-4b).
+Un petit modèle ne sait pas calculer 256×37 de façon fiable, et il ne connaît pas l’heure. L’<b>appel d’outils</b> permet au modèle d’émettre au besoin un <code>&lt;tool_call&gt;</code> structuré ; un <b>programme externe</b> l’analyse et l’exécute, réinjecte le résultat dans le contexte avec <code>&lt;tool_response&gt;</code>, et le modèle donne sa réponse finale à partir de là. Le modèle ne fait qu’une chose : <b>générer du texte</b> — un appel d’outil n’est que du texte dans un format particulier. La capacité d’appel d’outils de MiniMind est déjà intégrée aux données SFT principales (environ 100k exemples synthétisés par qwen3-4b).
+d0a7ay
+Evaluate a math expression
+Évaluer une expression mathématique
+187xync
+<|im_start|>user\nWhat is 256 times 37?<|im_end|>\n
+<|im_start|>user\nCombien font 256 fois 37 ?<|im_end|>\n
+1wmu4vm
+256 times 37 is 9472.
+256 fois 37 font 9472.
+ww6440
+Define tools, ask a question
+Définir les outils, poser une question
+14s63fx
+Tools are described with JSON Schema: name, purpose and parameters. MiniMind simulates about 10 tools in training; <code>train_agent.py</code> has 6: math, unit conversion, weather, time, exchange rates and translation.
+Les outils sont décrits en JSON Schema : nom, rôle et paramètres. MiniMind simule une dizaine d’outils à l’entraînement ; <code>train_agent.py</code> en contient 6 : calcul, conversion d’unités, météo, heure, taux de change et traduction.
+1p1ddtg
+What is 256 times 37?
+Combien font 256 fois 37 ?
+1aslroa
+The template writes the tools into the system message
+Le modèle de conversation inscrit les outils dans le message system
+ivww1m
+When <code>tools</code> is passed, MiniMind’s chat template generates a system message that lists the function signatures inside <code>&lt;tools&gt;</code> and specifies “call a function by wrapping a JSON object in <code>&lt;tool_call&gt;&lt;/tool_call&gt;</code>”. The trailing <code>&lt;think&gt;\n\n&lt;/think&gt;\n\n</code> means no explicit thinking this turn.
+Quand <code>tools</code> est fourni, le modèle de conversation de MiniMind génère un message system qui liste les signatures de fonctions dans <code>&lt;tools&gt;</code> et précise « appeler une fonction en entourant un objet JSON de <code>&lt;tool_call&gt;&lt;/tool_call&gt;</code> ». Le <code>&lt;think&gt;\n\n&lt;/think&gt;\n\n</code> final signifie : pas de réflexion explicite à ce tour.
+splx14
+The model emits a tool_call
+Le modèle émet un tool_call
+198t26r
+The model judges that it can’t compute this reliably, so it generates a tool call. <code>&lt;tool_call&gt;</code> and <code>&lt;/tool_call&gt;</code> are standalone special tokens in the vocabulary (ids 21 / 22), so one token outputs a whole tag.
+Le modèle juge qu’il ne peut pas calculer cela de façon fiable et génère donc un appel d’outil. <code>&lt;tool_call&gt;</code> et <code>&lt;/tool_call&gt;</code> sont des tokens spéciaux à part entière du vocabulaire (ids 21 / 22) : un seul token produit toute une balise.
+1e3lqlh
+The program parses and executes it
+Le programme l’analyse et l’exécute
+1vx3f1y
+The external program finds <code>&lt;tool_call&gt;…&lt;/tool_call&gt;</code> with a regex, parses the JSON, checks that the tool name and arguments are valid (<code>CHECK_ARGS</code>), then runs it. Malformed JSON, unknown tools and missing arguments all return an error — exactly what the model must learn to avoid.
+Le programme externe repère <code>&lt;tool_call&gt;…&lt;/tool_call&gt;</code> avec une expression régulière, analyse le JSON, vérifie que le nom de l’outil et les arguments sont valides (<code>CHECK_ARGS</code>), puis l’exécute. JSON mal formé, outil inconnu ou argument manquant renvoient une erreur — précisément ce que le modèle doit apprendre à éviter.
+1miua1m
+The result returns to the context as a tool_response
+Le résultat revient dans le contexte sous forme de tool_response
+kxj7jh
+Note that MiniMind’s template renders the <code>tool</code> message as a <b>user turn</b>: <code>&lt;|im_start|&gt;user\n&lt;tool_response&gt;…&lt;/tool_response&gt;&lt;|im_end|&gt;</code>. To the model, a tool result looks like extra information supplied by the “user”.
+Notez que le modèle de conversation de MiniMind rend le message <code>tool</code> comme un <b>tour user</b> : <code>&lt;|im_start|&gt;user\n&lt;tool_response&gt;…&lt;/tool_response&gt;&lt;|im_end|&gt;</code>. Pour le modèle, le résultat d’un outil ressemble à une information complémentaire fournie par « l’utilisateur ».
+1wjpgxs
+The model gives the final answer
+Le modèle donne la réponse finale
+iskmwv
+After reading the result the model answers in natural language. There is no tool_call this turn, so the loop ends.
+Après avoir lu le résultat, le modèle répond en langage naturel. Il n’y a pas de tool_call à ce tour : la boucle se termine.
+1b6vl7z
+How is this trained?
+Comment est-ce entraîné ?
+ru82gv
+It’s just the SFT of chapter 10: in the data, <code>tools</code> hangs on the system message and <code>tool_calls</code> on the assistant message, and the template expands them into the text above. <code>generate_labels</code> only labels the assistant spans (green); tool results (blue, inside user turns) don’t contribute to the loss — the model learns “how to call” and “how to answer with the result”, not “how to invent tool results”.
+C’est simplement le SFT du chapitre 10 : dans les données, <code>tools</code> est attaché au message system et <code>tool_calls</code> au message assistant, et le modèle de conversation les développe en le texte ci-dessus. <code>generate_labels</code> n’étiquette que les segments assistant (en vert) ; les résultats d’outils (en bleu, dans des tours user) ne comptent pas dans la perte — le modèle apprend « comment appeler » et « comment répondre avec le résultat », pas « comment inventer des résultats d’outils ».
+sdefp
+One complete tool call
+Un appel d’outil complet
+b30s4g
+train_agent.py tool code (excerpt from MiniMind source)
+train_agent.py, partie outils (extrait du code source de MiniMind)
+1kutdup
+⚙️ Tool runtime (a Python program): waiting for a call
+⚙️ Environnement d’exécution des outils (un programme Python) : en attente d’un appel
+mx5lrg
+The text the model actually sees (rendered by the chat template)
+Le texte que voit réellement le modèle (rendu par le modèle de conversation)
+hjgttb
+Key points
+Points clés
+udtuzd
+<b>The model executes nothing</b>: it only generates text. Whether to call, which tool, which arguments — all of it comes from training data teaching it “in this situation, output this format”.
+<b>Le modèle n’exécute rien</b> : il ne fait que générer du texte. Appeler ou non, quel outil, quels arguments — tout vient des données d’entraînement qui lui apprennent « dans cette situation, produire ce format ».
+dxw9tu
+<b>Thinking and tools together</b>: the MiniMind README notes that the training data currently lacks samples with both reasoning and tool calls, so the model is less stable with both turned on.
+<b>Réflexion et outils ensemble</b> : le README de MiniMind indique que les données d’entraînement manquent pour l’instant d’exemples combinant raisonnement et appels d’outils ; le modèle est donc moins stable quand les deux sont activés.
+1jq1vwx
+<b>SFT can only imitate</b> the calling patterns in the data. To let the model explore “which tool first, which next” in multi-step tasks, with whether the final result is correct as feedback, you need the <b>Agentic RL</b> of the next chapter.
+<b>Le SFT ne peut qu’imiter</b> les façons d’appeler présentes dans les données. Pour que le modèle explore lui-même « quel outil d’abord, lequel ensuite » dans des tâches en plusieurs étapes, avec l’exactitude du résultat final comme retour, il faut l’<b>Agentic RL</b> du chapitre suivant.
+9z9gnd
+extract tool calls from the model output
+extraire les appels d’outils de la sortie du modèle
+n35944
+skip invalid JSON
+ignorer le JSON invalide
+cov70p
+the program does the real work, not the model
+c’est le programme qui fait le travail, pas le modèle
+37xuko
+inference loop (simplified)
+boucle d’inférence (simplifiée)
+3cips7
+no more tool calls: this is the final answer
+plus d’appel d’outil : c’est la réponse finale
+n7gb2m
+Agentic RL: Multi-Turn Tool RL
+Agentic RL : apprentissage par renforcement multi-tours avec outils
+2phmny
+Ordinary RLAIF is “one question, one answer, one score”. In <b>Agentic RL</b> the model calls tools <b>multiple times</b> within one task: think → call → observe the result → call again… until it answers, and only then is the reward settled for the <b>whole trajectory</b>. MiniMind’s <code>train_agent.py</code> wires template handling, tool execution, multi-turn rollout and delayed reward into a minimal implementation. Its training data, <code>agent_rl.jsonl</code>, adds a <code>gt</code> field to the conversation data as the final check target.
+Le RLAIF ordinaire, c’est « une question, une réponse, un score ». En <b>Agentic RL</b>, le modèle appelle des outils <b>plusieurs fois</b> au sein d’une même tâche : réfléchir → appeler → observer le résultat → rappeler… jusqu’à répondre, et ce n’est qu’alors que la récompense est attribuée à <b>toute la trajectoire</b>. Le <code>train_agent.py</code> de MiniMind relie gestion du modèle de conversation, exécution d’outils, rollout multi-tours et récompense différée en une implémentation minimale. Ses données, <code>agent_rl.jsonl</code>, ajoutent un champ <code>gt</code> aux données de conversation comme cible de vérification finale.
+1jrer3j
+Convert 5 miles to kilometres, then multiply by 3. What’s the result?
+Convertis 5 miles en kilomètres, puis multiplie par 3. Quel est le résultat ?
+15eh0rw
+5 miles is about 8.05 km; times 3 that’s 24.14 km.
+5 miles font environ 8.05 km ; multiplié par 3, cela donne 24.14 km.
+64tn3v
+① Both calls right; the answer contains 8.05 and 24.14
+① Les deux appels sont corrects ; la réponse contient 8.05 et 24.14
+1hveava
+tool alignment (2 valid calls = len(gt))
+alignement des outils (2 appels valides = len(gt))
+jb7pfg
+GT hits 2/2: 2.5 × 2/2
+GT atteints 2/2 : 2.5 × 2/2
+12p66ze
+② Only converted the units, did the rest mentally; the answer has only 24.14
+② N’a converti que les unités et calculé le reste de tête ; la réponse ne contient que 24.14
+2mzczw
+tool alignment: 1 call short
+alignement des outils : 1 appel manquant
+ubmztu
+GT hits 1/2
+GT atteints 1/2
+1qoupfk
+③ Called a non-existent tool “multiply”, wrong answer
+③ A appelé un outil inexistant « multiply », mauvaise réponse
+1a2ngv9
+tool alignment: 1 valid, 1 invalid → gap 2
+alignement des outils : 1 valide, 1 invalide → écart de 2
+14sz6fh
+GT hits 0/2
+GT atteints 0/2
+n31jat
+④ No tools; just guessed “about 15 km”
+④ Aucun outil ; a juste deviné « environ 15 km »
+1l3u5pu
+reward-model score
+score du modèle de récompense
+1ejh8rn
+model-generated · mask=1
+généré par le modèle · mask=1
+1nk4g5
+returned by the environment · mask=0
+renvoyé par l’environnement · mask=0
+a4wudg
+prompt · no loss
+prompt · pas de perte
+4nwiig
+Task + tools + gt
+Tâche + outils + gt
+1v4kne2
+Turn 1: the model decides to convert units first
+Tour 1 : le modèle décide de convertir les unités d’abord
+on9rkv
+Tokens generated by the model get <b>mask = 1</b>, and their sampling-time log p (old_logps) is recorded for computing probability ratios later.
+Les tokens générés par le modèle reçoivent <b>mask = 1</b>, et leur log p au moment de l’échantillonnage (old_logps) est enregistré pour calculer plus tard les ratios de probabilité.
+1geprtm
+Run the tool, observe the result
+Exécuter l’outil, observer le résultat
+1bwuvwk
+The environment’s <code>&lt;tool_response&gt;</code> and the next turn’s template prefix are appended to the sequence with <b>mask = 0</b>: the model didn’t write these tokens, so no policy gradient may be computed on them.
+Le <code>&lt;tool_response&gt;</code> de l’environnement et le préfixe de modèle du tour suivant sont ajoutés à la séquence avec <b>mask = 0</b> : le modèle n’a pas écrit ces tokens, on ne peut donc pas calculer de gradient de politique dessus.
+14ih1me
+Turn 2: continue from the previous result
+Tour 2 : continuer à partir du résultat précédent
+1xo7eoc
+The model sees 8.047 and calls calculate_math. This is “observe → re-plan”.
+Le modèle voit 8.047 et appelle calculate_math. C’est « observer → replanifier ».
+13q6rrh
+Turn 3: give the final answer
+Tour 3 : donner la réponse finale
+1qpb3ex
+No new tool_call, so the rollout ends. The whole trajectory is τ = (a₁, o₁, a₂, o₂, a₃).
+Plus de nouveau tool_call : le rollout se termine. La trajectoire complète est τ = (a₁, o₁, a₂, o₂, a₃).
+4bo05u
+Score the whole trajectory (delayed reward)
+Noter toute la trajectoire (récompense différée)
+1e6e4st
+Broadcast the advantage to every model token in the trajectory
+Diffuser l’avantage à chaque token du modèle dans la trajectoire
+op8k8p
+One agent trajectory: rollout → reward → update
+Une trajectoire d’agent : rollout → récompense → mise à jour
+in9cpq
+train_agent.py (excerpt from MiniMind source)
+train_agent.py (extrait du code source de MiniMind)
+88ixru
+; 
+ ; 
+m30m6t
+Rewards and advantages of G = 4 trajectories
+Récompenses et avantages de G = 4 trajectoires
+1195kf6
+Decoupling training and inference: the rollout engine
+Découpler entraînement et inférence : le moteur de rollout
+dasfc3
+Multi-turn rollouts are slow (generate → run tool → generate again). MiniMind separates <b>parameter updates</b> from <b>trajectory rollout</b>: the training side optimizes the policy; the rollout side — local <code>generate</code> or an sglang inference server — handles high-throughput sampling; new weights are synced over after training. It is currently <b>synchronous</b> (sample a batch, then update), already a seed of large-scale RL frameworks like OpenRLHF / verl / slime.
+Les rollouts multi-tours sont lents (générer → exécuter l’outil → générer à nouveau). MiniMind sépare la <b>mise à jour des paramètres</b> du <b>déroulement des trajectoires</b> : le côté entraînement optimise la politique ; le côté rollout — <code>generate</code> local ou serveur d’inférence sglang — gère l’échantillonnage à haut débit ; les nouveaux poids lui sont synchronisés après l’entraînement. Le fonctionnement est pour l’instant <b>synchrone</b> (échantillonner un lot, puis mettre à jour), déjà une ébauche des frameworks de RL à grande échelle comme OpenRLHF / verl / slime.
+12t7227
+Why not score trajectories with a reward model?
+Pourquoi ne pas noter les trajectoires avec un modèle de récompense ?
+16vho7b
+A static reward model can hardly see the full picture of long, executable chains and is easy to game (reward hacking). Agent settings rely more on <b>environment feedback</b>: does the code run, does the answer hit the gt.
+Un modèle de récompense statique peut difficilement saisir l’ensemble de longues chaînes exécutables et se laisse facilement tromper (reward hacking). Les contextes d’agents s’appuient davantage sur le <b>retour de l’environnement</b> : le code tourne-t-il, la réponse atteint-elle le gt.
+71s7hu
+Why do environment tokens have mask = 0?
+Pourquoi les tokens de l’environnement ont-ils mask = 0 ?
+1kwz266
+Policy gradients optimize “the model’s own decisions”. What a tool returns is decided by the environment; computing gradients on those tokens would reward the model for “predicting/inventing” tool results.
+Les gradients de politique optimisent « les décisions du modèle lui-même ». Ce que renvoie un outil est décidé par l’environnement ; calculer des gradients sur ces tokens récompenserait le modèle pour « prédire/inventer » des résultats d’outils.
+1kaeblr
+A sample is written (x, 𝒯, gt): the question, the available tools, and the check target <code>{0}</code>. The rollout runs at most <code>max_turns = 3</code> turns, with thinking turned on 50% of the time.
+Un exemple s’écrit (x, 𝒯, gt) : la question, les outils disponibles et la cible de vérification <code>{0}</code>. Le rollout dure au plus <code>max_turns = 3</code> tours, avec la réflexion activée 50 % du temps.
+gu75x4
+Sample G = 4 trajectories for the same task and score each. R(τ) = R<sub>tool</sub> + R<sub>answer</sub> + R<sub>format</sub> + R<sub>rm</sub> − R<sub>unfinished</sub>, clipped to [−3, 3]. Only the first gets both calls right with a complete answer.
+On échantillonne G = 4 trajectoires pour la même tâche et on note chacune. R(τ) = R<sub>tool</sub> + R<sub>answer</sub> + R<sub>format</sub> + R<sub>rm</sub> − R<sub>unfinished</sub>, ramené dans [−3, 3]. Seule la première réussit les deux appels avec une réponse complète.
+reungx
+Group normalization: A = (R − {0}) / {1}. Trajectory ①’s advantage <b>+{2}</b> is assigned to all its mask = 1 tokens (the three green segments); environment tokens are untouched. The reward only appears at the very end yet decides the fate of every earlier call — this is Agentic RL’s <b>credit assignment</b> problem.
+Normalisation par groupe : A = (R − {0}) / {1}. L’avantage <b>+{2}</b> de la trajectoire ① est attribué à tous ses tokens mask = 1 (les trois segments verts) ; les tokens de l’environnement ne sont pas touchés. La récompense n’apparaît qu’à la toute fin, mais décide du sort de chaque appel antérieur — c’est le problème d’<b>attribution du crédit</b> de l’Agentic RL.
+egv3ln
+model-generated tokens
+tokens générés par le modèle
+1ozhqim
+final answer given
+réponse finale donnée
+1wkb7ji
+tokens returned by the environment
+tokens renvoyés par l’environnement
+be5f4n
+mask = 0: excluded from the loss
+mask = 0 : exclu de la perte
+xu7ume
+calculate_rewards: with tool calls, score by execution results
+calculate_rewards : en présence d’appels d’outils, noter selon les résultats d’exécution
+1euz08u
+tool alignment score
+score d’alignement des outils
+hdxvcc
+GT score
+score GT
+vcjivc
+unfinished penalty
+pénalité d’inachèvement
+kxk9nj
+clip the total to [-3, 3]
+ramener le total dans [-3, 3]
+1vl62v0
+then same as GRPO: group-normalized advantages (num_generations=4), loss_type defaults to cispo
+ensuite comme GRPO : avantages normalisés par groupe (num_generations=4), loss_type vaut cispo par défaut

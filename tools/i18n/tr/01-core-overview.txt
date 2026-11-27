@@ -1,0 +1,255 @@
+alyyje
+Copied
+Copié
+1xbipwq
+Copy
+Copier
+iorjqe
+Previous step
+Étape précédente
+hk4i2n
+Play / Pause
+Lecture / Pause
+111exl0
+▶ Play
+▶ Lecture
+4nmrnl
+Next step
+Étape suivante
+1wq9feq
+Reset
+Réinitialiser
+a3wmqg
+Speed
+Vitesse
+14kqvgk
+Anim
+Anim
+yezed3
+Click ▶ Play, or step through
+Cliquez sur ▶ Lecture, ou avancez pas à pas
+1eoqtvb
+Click <kbd>▶ Play</kbd> to run the demo automatically, or use ◀ ▶ to step through. The code on the right is highlighted in sync.
+Cliquez sur <kbd>▶ Lecture</kbd> pour lancer la démo, ou utilisez ◀ ▶ pour avancer pas à pas. Le code à droite est surligné en synchronisation.
+15cvwhd
+❚❚ Pause
+❚❚ Pause
+fqwx2n
+<b>Ready</b> {0}
+<b>Prêt</b> {0}
+10rizrb
+Chapters
+Chapitres
+1qdbw4q
+Architecture based on <a href="https://github.com/jingyaogong/minimind" target="_blank" rel="noopener">MiniMind</a> · Explanations inspired by <a href="https://nlp.seas.harvard.edu/annotated-transformer/" target="_blank" rel="noopener">The Annotated Transformer</a>
+Architecture d’après <a href="https://github.com/jingyaogong/minimind" target="_blank" rel="noopener">MiniMind</a> · Explications inspirées de <a href="https://nlp.seas.harvard.edu/annotated-transformer/" target="_blank" rel="noopener">The Annotated Transformer</a>
+c9caru
+Random init
+Init. aléatoire
+t10wce
+Usable assistant
+Assistant utilisable
+wizoot
+← Previous chapter
+← Chapitre précédent
+h1ifn8
+Next chapter →
+Chapitre suivant →
+fjiyco
+The Big Picture: One Forward Pass
+Vue d’ensemble : une passe avant
+1nmgkko
+Overview
+Vue d’ensemble
+9jqa4c
+Start
+Début
+6234au
+A large language model (LLM) does exactly one thing: <b>given some text, predict the next token</b>. Following the architecture of MiniMind (the current mainline, minimind-3, has only 64M parameters and can be trained from scratch on a personal GPU), this site breaks that one thing into 7 steps. Every chapter has a step-by-step animation showing how the data is processed at that stage, matched line by line with MiniMind’s real PyTorch source code. Chapters 09–17 then explain how the model is <b>trained</b>, step by step: Pretrain → SFT → LoRA → DPO → PPO/GRPO/CISPO → Tool Use → Agentic RL → Adaptive Thinking → Distillation.
+Un grand modèle de langage (LLM) ne fait qu’une seule chose : <b>étant donné un texte, prédire le token suivant</b>. En suivant l’architecture de MiniMind (la branche principale actuelle, minimind-3, ne compte que 64M de paramètres et peut être entraînée de zéro sur un GPU personnel), ce site décompose cette tâche en 7 étapes. Chaque chapitre propose une animation pas à pas montrant comment les données sont traitées à cette étape, mise en correspondance ligne par ligne avec le vrai code PyTorch de MiniMind. Les chapitres 09–17 expliquent ensuite comment ce modèle est <b>entraîné</b>, étape par étape : Pretrain → SFT → LoRA → DPO → PPO/GRPO/CISPO → Tool Use → Agentic RL → Réflexion adaptative → Distillation.
+18nmvjy
+Input text
+Texte d’entrée
+1vqbb25
+The user types the string <code>"hello"</code>. To a computer this is just a sequence of characters, which a neural network cannot process directly.
+L’utilisateur saisit la chaîne <code>"hello"</code>. Pour un ordinateur, ce n’est qu’une suite de caractères, qu’un réseau de neurones ne peut pas traiter directement.
+1acmzyt
+String (str)
+Chaîne (str)
+1iy4vf4
+Tokenizer: text → integer ids
+Tokenizer : texte → identifiants entiers
+a5zk6q
+The tokenizer splits the text into tokens and looks each one up in the vocabulary to get an integer id. MiniMind’s vocabulary has only <b>6400</b> tokens.
+Le tokenizer découpe le texte en tokens et cherche chacun dans le vocabulaire pour obtenir un identifiant entier. Le vocabulaire de MiniMind ne compte que <b>6400</b> tokens.
+hcu8vt
+Embedding: id → vector
+Embedding : id → vecteur
+1d7s1se
+The id is used to “look up a row” in the embedding table, giving a <b>D=768</b>-dimensional vector (only 16 dimensions are drawn here). From now on, a word is a point in space.
+L’id sert à « lire une ligne » de la table d’embeddings, ce qui donne un vecteur de dimension <b>D=768</b> (seules 16 dimensions sont dessinées ici). Désormais, un mot est un point dans l’espace.
+y8myix
+Hidden state h
+État caché h
+w3ryg
+The vector passes through K Transformer layers with identical structure (8 layers in minimind-3). Each layer contains <b>GQA attention</b> and a <b>MoE feed-forward network</b>. The shape stays the same, but the content is repeatedly “rewritten” to blend in context.
+Le vecteur traverse K couches Transformer de structure identique (8 couches dans minimind-3). Chaque couche contient une <b>attention GQA</b> et un <b>réseau feed-forward MoE</b>. La forme ne change pas, mais le contenu est sans cesse « réécrit » pour intégrer le contexte.
+1ga4bvw
+Hidden state h (updated layer by layer)
+État caché h (mis à jour couche après couche)
+9w52rz
+RMSNorm: one final normalization
+RMSNorm : une dernière normalisation
+woc6ru
+Brings the vector’s “scale” back into a uniform range so the output layer is more stable.
+Ramène l’« échelle » du vecteur dans une plage uniforme pour stabiliser la couche de sortie.
+znq84x
+Normalized h
+h normalisé
+1b8njnp
+Before
+Avant
+snile4
+After
+Après
+xf75xe
+Linear: vector → a score for every word
+Linear : vecteur → un score pour chaque mot
+5kzeyi
+The output layer (LM Head) is a <code>768 → 6400</code> linear layer: it takes the dot product of h with every word vector in the vocabulary, producing 6400 scores (logits).
+La couche de sortie (LM Head) est une couche linéaire <code>768 → 6400</code> : elle calcule le produit scalaire de h avec le vecteur de chaque mot du vocabulaire, ce qui donne 6400 scores (logits).
+ec49s5
+logits (top 5)
+logits (top 5)
+1mo1pwg
+SoftMax: scores → probabilities
+SoftMax : scores → probabilités
+1dzzl92
+SoftMax turns the logits into a probability distribution that sums to 1; the next token is then sampled from it.
+SoftMax transforme les logits en une distribution de probabilité de somme 1 ; le token suivant est ensuite échantillonné selon ces probabilités.
+10h7k0h
+Probability distribution p
+Distribution de probabilité p
+qzdzd5
+[1, 6400], Σp = 1
+[1, 6400], Σp = 1
+v187r
+DeTokenizer: id → text
+DeTokenizer : id → texte
+mz232e
+The sampled id is looked up and turned back into text: <code>Ġworld</code> → <code>" world"</code> (Ġ stands for a space).
+L’id échantillonné est reconverti en texte via le vocabulaire : <code>Ġworld</code> → <code>" world"</code> (Ġ représente une espace).
+kkiu4x
+Next token
+Token suivant
+i9aqhd
+Append and go again
+Concaténer et recommencer
+xk0rmo
+<code>hello</code> + <code>world</code> are concatenated and fed back into the model to predict the next token — this is <b>autoregressive generation</b>, see chapter 08.
+<code>hello</code> + <code>world</code> sont concaténés et renvoyés au modèle pour prédire le token suivant — c’est la <b>génération autorégressive</b>, voir le chapitre 08.
+1874l7n
+Output text
+Texte de sortie
+1u2yrru
+A token’s journey: hello → world
+Le voyage d’un token : hello → world
+1cblfcd
+model_minimind.py (excerpt from MiniMind source)
+model_minimind.py (extrait du code source de MiniMind)
+adup77
+Data
+Données
+15z8u8x
+Play the animation and watch the form and shape of the data at each step.
+Lancez l’animation et observez la forme (shape) des données à chaque étape.
+k7m6e1
+Shapes are the key to understanding a model
+Les formes sont la clé pour comprendre un modèle
+t1sxxf
+When reading LLM code, the single most important habit is to <b>keep track of tensor shapes at all times</b>. Along the whole pipeline the shape changes only three times:
+En lisant du code de LLM, l’habitude la plus importante est de <b>suivre en permanence la forme des tenseurs</b>. Sur tout le pipeline, la forme ne change que trois fois :
+1r64x4y
+Where
+Position
+senve1
+Shape
+Forme
+1l1m3x5
+Meaning
+Signification
+j6dh5v
+After the Tokenizer
+Après le Tokenizer
+1gnkup9
+B sentences, each with T token ids
+B phrases, chacune de T identifiants de tokens
+citmrt
+After Embedding → every Transformer layer → RMSNorm
+Après l’Embedding → chaque couche Transformer → RMSNorm
+qvwlsa
+One D-dimensional vector per token (D=768)
+Un vecteur de dimension D par token (D=768)
+155c829
+After Linear → SoftMax
+Après Linear → SoftMax
+jwi77s
+Scores / probabilities over V=6400 words at each position
+Scores / probabilités sur V=6400 mots à chaque position
+3a72y9
+B = batch size, T = sequence length, D = hidden_size, V = vocab_size. None of the Transformer layers in the middle <b>changes the shape</b> — which is exactly why they can simply be stacked K times.
+B = taille du batch, T = longueur de séquence, D = hidden_size, V = vocab_size. Aucune des couches Transformer intermédiaires <b>ne change la forme</b> — c’est précisément pour cela qu’on peut simplement les empiler K fois.
+1uzlnr5
+MiniMind configuration
+Configuration de MiniMind
+1faj8e
+Every number on this site comes from the default configuration of the current MiniMind mainline, <b>minimind-3</b> (<code>MiniMindConfig</code> in <code>model/model_minimind.py</code>). The architecture follows the Qwen3 / Qwen3-MoE ecosystem:
+Tous les chiffres de ce site proviennent de la configuration par défaut de la branche principale actuelle de MiniMind, <b>minimind-3</b> (<code>MiniMindConfig</code> dans <code>model/model_minimind.py</code>). L’architecture suit l’écosystème Qwen3 / Qwen3-MoE :
+1im2lnz
+Parameter
+Paramètre
+105ean3
+Default
+Valeur par défaut
+10agrmu
+Chapter
+Chapitre
+nxxfbd
+4 / 1 (MoE version)
+4 / 1 (version MoE)
+1ow6qt
+Model
+Modèle
+1fwmqhs
+Parameters
+Paramètres
+1wo2l04
+768 / 8 / 4, 4 experts top-1
+768 / 8 / 4, 4 experts top-1
+1ooj6bx
+minimind2-small (legacy)
+minimind2-small (ancienne version)
+ovjtyn
+minimind2 (legacy)
+minimind2 (ancienne version)
+hx29o4
+“198M-A64M” means the MoE version has 198M parameters in total, but each token activates only about 64M (Active).
+« 198M-A64M » signifie que la version MoE compte 198M de paramètres au total, mais que chaque token n’en active qu’environ 64M (Active).
+jqfqpd
+Chapter map
+Carte des chapitres
+o5naza
+× K layers, shape unchanged
+× K couches, forme inchangée
+m4ey51
+final RMSNorm
+RMSNorm finale
+1a0jtil
+---- One inference step: hello -> world ----
+---- Une étape d’inférence : hello -> world ----
+n6uazy
+SoftMax (temperature=0.85)
+SoftMax (temperature=0.85)
+18l6rwj
+sample
+échantillonnage

@@ -1,0 +1,387 @@
+ov17br
+The Transformer layer is where the model actually “thinks”. This chapter first walks through the <b>original Transformer</b> from the 2017 paper <i>Attention Is All You Need</i> (encoder + decoder, code from <a href="https://nlp.seas.harvard.edu/annotated-transformer/" target="_blank" rel="noopener">The Annotated Transformer</a>), then shows how today’s LLMs (MiniMind included) <b>simplified it to a decoder only</b> and swapped out a few parts. Finally, one MiniMind layer is expanded down to every linear layer so you can see how the data flows.
+La couche Transformer est l’endroit où le modèle « réfléchit » vraiment. Ce chapitre parcourt d’abord le <b>Transformer original</b> de l’article de 2017 <i>Attention Is All You Need</i> (encodeur + décodeur, code tiré de <a href="https://nlp.seas.harvard.edu/annotated-transformer/" target="_blank" rel="noopener">The Annotated Transformer</a>), puis montre comment les LLM actuels (dont MiniMind) l’ont <b>réduit au seul décodeur</b> et en ont remplacé quelques pièces. Enfin, une couche de MiniMind est détaillée jusqu’à chaque couche linéaire pour voir comment circulent les données.
+10uzeg3
+1. The original Transformer: encoder–decoder
+1. Le Transformer original : encodeur–décodeur
+1kp72s6
+The original Transformer was designed for <b>machine translation</b>: the encoder reads the whole source sentence (e.g. “我 爱 你”) and turns it into a set of continuous representations, the <b>memory</b>; the decoder then generates the target sentence (“I love you”) word by word, and can “look back” at the memory at every step. Below is the architecture from Figure 1 of the paper (redrawn for this site) — press play to walk through it module by module.
+Le Transformer original a été conçu pour la <b>traduction automatique</b> : l’encodeur lit toute la phrase source (par ex. « 我 爱 你 ») et la transforme en un ensemble de représentations continues, la <b>memory</b> ; le décodeur génère ensuite la phrase cible (« I love you ») mot après mot, en pouvant « regarder » la memory à chaque étape. Voici l’architecture de la Figure 1 de l’article (redessinée pour ce site) — lancez la lecture pour la parcourir module par module.
+xmcp04
+2. From the original Transformer to MiniMind
+2. Du Transformer original à MiniMind
+1mtqb2g
+Since the GPT series, language models have almost all kept only the <b>decoder</b>: there is no separate “source sentence” — the prompt and the answer live in the same sequence and are generated left to right with a causal mask. Removing the encoder also removes the decoder’s cross-attention, leaving just two sublayers per layer: “self-attention + FFN”. The remaining parts have all been replaced by better versions:
+Depuis la série GPT, presque tous les modèles de langage ne gardent que le <b>décodeur</b> : il n’y a plus de « phrase source » séparée — le prompt et la réponse sont dans la même séquence, générée de gauche à droite avec un masque causal. Supprimer l’encodeur supprime aussi l’attention croisée du décodeur ; il ne reste que deux sous-couches par couche : « auto-attention + FFN ». Les autres pièces ont toutes été remplacées par de meilleures versions :
+v9xk8d
+Component
+Composant
+1l6dj9t
+Original Transformer (2017)
+Transformer original (2017)
+f4y36n
+MiniMind (Qwen3 style)
+MiniMind (style Qwen3)
+154wu0w
+Chapter
+Chapitre
+350wsn
+Overall structure
+Structure globale
+9hevzt
+Encoder + Decoder, N = 6
+Encodeur + Décodeur, N = 6
+2sky9q
+Decoder-only, K = 8
+Décodeur seul, K = 8
+1cpjanl
+this chapter
+ce chapitre
+1o7ptdn
+Normalization
+Normalisation
+5fcq2x
+LayerNorm (subtract mean, divide by std, with bias)
+LayerNorm (soustrait la moyenne, divise par l’écart-type, avec biais)
+16bcded
+RMSNorm (divide by root mean square only)
+RMSNorm (divise seulement par la moyenne quadratique)
+10rfamc
+Norm placement
+Position de la normalisation
+z20kev
+Paper uses Post-Norm: Norm(x + f(x)) (the Annotated code writes it as Pre-Norm for simplicity)
+L’article utilise Post-Norm : Norm(x + f(x)) (le code Annotated l’écrit en Pre-Norm par simplicité)
+8e5l5n
+Pre-Norm: x + f(Norm(x)), plus one final Norm
+Pre-Norm : x + f(Norm(x)), plus une Norm finale
+yyoryf
+Positional encoding
+Encodage positionnel
+17i28jp
+Sinusoidal encoding added to the embedding
+Encodage sinusoïdal ajouté à l’embedding
+b50oyz
+RoPE, rotating Q and K inside attention
+RoPE, qui fait tourner Q et K dans l’attention
+197019l
+Attention
+Attention
+q2nztt
+Multi-Head, h = 8, d_k = 64
+Multi-Head, h = 8, d_k = 64
+1dlti04
+GQA: 8 Q heads, 4 KV heads, d = 96, plus QK-Norm
+GQA : 8 têtes Q, 4 têtes KV, d = 96, plus QK-Norm
+j887lg
+Cross-attention
+Attention croisée
+1uothlw
+In the decoder, Q comes from the target, K/V from the encoder
+Dans le décodeur, Q vient de la cible, K/V de l’encodeur
+1f6300x
+None (no encoder)
+Aucune (pas d’encodeur)
+15w3xz0
+ReLU, 512 → 2048 → 512, with bias
+ReLU, 512 → 2048 → 512, avec biais
+o7dbnz
+SwiGLU, 768 → 2432 → 768, no bias; can be replaced by MoE
+SwiGLU, 768 → 2432 → 768, sans biais ; remplaçable par un MoE
+xnpcw9
+Embedding scaling
+Mise à l’échelle de l’embedding
+1denip3
+No scaling
+Pas de mise à l’échelle
+1gwo7ni
+Output layer
+Couche de sortie
+13dfvs3
+Linear + log_softmax, weights shared with the embedding
+Linear + log_softmax, poids partagés avec l’embedding
+lxv7iq
+lm_head, weights shared with the embedding
+lm_head, poids partagés avec l’embedding
+19f9wna
+3. One MiniMind layer, expanded
+3. Une couche de MiniMind, en détail
+10qqj1k
+Below, MiniMind’s <code>MiniMindBlock</code> is expanded down to every linear layer: inside attention, the q/k/v projections, QK-Norm, RoPE, causal attention and o_proj; inside the FFN, gate/up/SiLU/down. The numbers on the right are the real results of a small 4-token × 8-dim example after each step.
+Ci-dessous, le <code>MiniMindBlock</code> de MiniMind est détaillé jusqu’à chaque couche linéaire : dans l’attention, les projections q/k/v, QK-Norm, RoPE, l’attention causale et o_proj ; dans le FFN, gate/up/SiLU/down. Les valeurs à droite sont les vrais résultats d’un petit exemple de 4 tokens × 8 dimensions après chaque étape.
+d0qg4v
+Two key design choices
+Deux choix de conception clés
+1klw8t8
+Residual connections
+Connexions résiduelles
+1fi4b13
+<code>x + f(x)</code>: even if f learns nothing (output ≈ 0), information still passes through unchanged. This is what makes networks with dozens or hundreds of layers trainable. Think of the residual stream as a “highway” running through all layers, with each sublayer merely <b>writing a small increment</b> onto it.
+<code>x + f(x)</code> : même si f n’apprend rien (sortie ≈ 0), l’information passe intacte. C’est ce qui rend entraînables des réseaux de dizaines ou centaines de couches. Imaginez le flux résiduel comme une « autoroute » traversant toutes les couches, chaque sous-couche n’y <b>écrivant qu’un petit incrément</b>.
+hexc1w
+The paper writes it as <b>Post-Norm</b>: <code>LayerNorm(x + Sublayer(x))</code>. The Annotated Transformer notes in <code>SublayerConnection</code> that “for code simplicity the norm is first”, i.e. <code>x + dropout(sublayer(norm(x)))</code> — which happens to be the <b>Pre-Norm</b> used by modern LLMs: no normalization on the residual highway, more stable training for deep networks, but a final Norm is needed after all layers (<code>self.norm</code> at the end of the Annotated <code>Encoder</code>/<code>Decoder</code>, <code>model.norm</code> in MiniMind).
+L’article l’écrit en <b>Post-Norm</b> : <code>LayerNorm(x + Sublayer(x))</code>. The Annotated Transformer précise dans <code>SublayerConnection</code> que « pour simplifier le code, la norm est placée en premier », soit <code>x + dropout(sublayer(norm(x)))</code> — ce qui correspond justement au <b>Pre-Norm</b> des LLM modernes : pas de normalisation sur l’autoroute résiduelle, un entraînement plus stable pour les réseaux profonds, mais il faut une Norm finale après toutes les couches (<code>self.norm</code> à la fin de l’<code>Encoder</code>/<code>Decoder</code> d’Annotated, <code>model.norm</code> dans MiniMind).
+1pwntdm
+The next two sections open up these two sublayers:
+Les deux sections suivantes ouvrent ces deux sous-couches :
+1m64bf2
+GQA attention
+Attention GQA
+11pw3u6
+Q/K/V, multiple heads, grouped shared KV, QK-Norm, RoPE, causal mask
+Q/K/V, multi-têtes, KV partagés par groupe, QK-Norm, RoPE, masque causal
+189uncb
+MoE-FFN: Mixture of Experts
+MoE-FFN : mélange d’experts
+1x5oair
+SwiGLU experts, Router, Top-M selection, weighted sum
+Experts SwiGLU, Router, sélection Top-M, somme pondérée
+nxw3xf
+The code in part 1 is excerpted from <a href="https://github.com/harvardnlp/annotated-transformer" target="_blank" rel="noopener">harvardnlp/annotated-transformer</a> (MIT License, Copyright © 2018 Alexander Rush); the diagram is redrawn from Figure 1 of the paper.
+Le code de la partie 1 est extrait de <a href="https://github.com/harvardnlp/annotated-transformer" target="_blank" rel="noopener">harvardnlp/annotated-transformer</a> (licence MIT, Copyright © 2018 Alexander Rush) ; le schéma est redessiné d’après la Figure 1 de l’article.
+18120lu
+← RMSNorm (Pre-Norm)
+← RMSNorm (Pre-Norm)
+8o6agi
+← Embedding (no √d scaling)
+← Embedding (sans mise à l’échelle √d)
+onssfq
+← removed, replaced by RoPE
+← supprimé, remplacé par RoPE
+eifaxw
+→ lm_head (shared weights)
+→ lm_head (poids partagés)
+uix7lh
+Encoder and cross-attention are removed
+Encodeur et attention croisée supprimés
+rdavzh
+Source sentence → Input Embedding
+Phrase source → Input Embedding
+j3jzb3
+The encoder’s input is the full sequence of source tokens. The embedding lookup gives d_model = 512-dimensional vectors, which are <b>multiplied by √d_model ≈ 22.6</b> so that the word vectors have a scale comparable to the positional encoding added next.
+L’entrée de l’encodeur est toute la séquence de tokens source. La lecture dans la table d’embeddings donne des vecteurs de dimension d_model = 512, <b>multipliés par √d_model ≈ 22,6</b> pour que leur échelle soit comparable à celle de l’encodage positionnel ajouté ensuite.
+joqtd0
+Embeddings(d_model, src_vocab): lookup × √512
+Embeddings(d_model, src_vocab) : lecture × √512
+1gm7rk0
+Add sinusoidal positional encoding
+Ajout de l’encodage positionnel sinusoïdal
+1jy6kcg
+There is no recurrence or convolution in the model, so position must be injected explicitly. The paper uses sines and cosines of different frequencies: <code>PE(pos, 2i) = sin(pos / 10000^(2i/d))</code>, <code>PE(pos, 2i+1) = cos(…)</code>. The wavelengths form a geometric progression from 2π to 10000·2π; for any fixed offset k, PE<sub>pos+k</sub> is a linear function of PE<sub>pos</sub>, making it easy for the model to learn relative positions.
+Le modèle n’a ni récurrence ni convolution : il faut donc injecter la position explicitement. L’article utilise des sinus et cosinus de fréquences différentes : <code>PE(pos, 2i) = sin(pos / 10000^(2i/d))</code>, <code>PE(pos, 2i+1) = cos(…)</code>. Les longueurs d’onde forment une progression géométrique de 2π à 10000·2π ; pour tout décalage fixe k, PE<sub>pos+k</sub> est une fonction linéaire de PE<sub>pos</sub>, ce qui aide le modèle à apprendre les positions relatives.
+12likop
+Sinusoidal positional encoding for 16 positions (rows) × 32 dims (columns), orange = positive, blue = negative: the left side (low dims) changes fast, the right side (high dims) changes slowly.
+Encodage positionnel sinusoïdal pour 16 positions (lignes) × 32 dimensions (colonnes), orange = positif, bleu = négatif : à gauche (dimensions basses) il varie vite, à droite (dimensions hautes) lentement.
+90itcl
+Encoder · multi-head self-attention
+Encodeur · auto-attention multi-têtes
+120jusl
+In self-attention, Q, K and V all come from the same place (the previous layer’s output). <b>The encoder has no causal mask</b>: every source word can see the whole sentence (“我” can see “你”). h = 8 heads, each with d_k = 64.
+En auto-attention, Q, K et V viennent tous du même endroit (la sortie de la couche précédente). <b>L’encodeur n’a pas de masque causal</b> : chaque mot source voit toute la phrase (« 我 » voit « 你 »). h = 8 têtes, chacune avec d_k = 64.
+1hiezk1
+Attention weights (illustrative; each row sums to 1, everything visible):
+Poids d’attention (illustratifs ; chaque ligne somme à 1, tout est visible) :
+1i2qyyq
+Add & Norm (residual + LayerNorm)
+Add & Norm (résiduel + LayerNorm)
+1w877b8
+Every sublayer is wrapped in a residual connection and a LayerNorm. The paper writes <code>LayerNorm(x + Sublayer(x))</code> (Post-Norm); the Annotated code puts the norm first for simplicity: <code>x + dropout(sublayer(norm(x)))</code> — exactly the Pre-Norm used by today’s LLMs.
+Chaque sous-couche est entourée d’une connexion résiduelle et d’une LayerNorm. L’article écrit <code>LayerNorm(x + Sublayer(x))</code> (Post-Norm) ; le code Annotated place la norm en premier par simplicité : <code>x + dropout(sublayer(norm(x)))</code> — exactement le Pre-Norm des LLM actuels.
+1mxf8at
+residual + dropout(0.1) + LayerNorm(eps = 1e-6)
+résiduel + dropout(0.1) + LayerNorm(eps = 1e-6)
+14jrwvv
+Encoder · feed-forward + Add & Norm
+Encodeur · feed-forward + Add & Norm
+1jn8i8w
+Position-wise feed-forward network: <code>FFN(x) = max(0, xW₁ + b₁)W₂ + b₂</code>, 512 → 2048 → 512. Applied to each position separately and identically; tokens don’t interact (equivalent to two convolutions with kernel size 1).
+Réseau feed-forward appliqué position par position : <code>FFN(x) = max(0, xW₁ + b₁)W₂ + b₂</code>, 512 → 2048 → 512. Appliqué à chaque position séparément et de façon identique ; les tokens n’interagissent pas (équivalent à deux convolutions de taille de noyau 1).
+7m6zbj
+ReLU activation, with bias
+Activation ReLU, avec biais
+4naq1c
+× N = 6 layers → memory
+× N = 6 couches → memory
+5cq0pc
+The same layer is stacked N = 6 times, followed by one more LayerNorm, producing the encoder output <b>memory</b>: one 512-dim vector per source position. It is read again and again by <b>every layer</b> of the decoder.
+La même couche est empilée N = 6 fois, suivie d’une dernière LayerNorm, ce qui donne la sortie de l’encodeur, la <b>memory</b> : un vecteur de 512 dimensions par position source. Elle est relue par <b>chaque couche</b> du décodeur.
+1ud4tse
+The contextual representation of the source sentence, used as K and V in the decoder’s cross-attention.
+La représentation contextuelle de la phrase source, utilisée comme K et V dans l’attention croisée du décodeur.
+1t3bn87
+Decoder input: target sequence shifted right
+Entrée du décodeur : séquence cible décalée à droite
+13euhnp
+During training the decoder input is the target sentence <b>shifted right by one</b> (with a start symbol &lt;s&gt; in front), and the labels to predict are the original sentence. So position i can only use the known outputs at positions &lt; i to predict word i — exactly the same “shift by one” as pre-training in chapter 09. It also goes through embedding × √d and positional encoding.
+Pendant l’entraînement, l’entrée du décodeur est la phrase cible <b>décalée d’une position vers la droite</b> (précédée d’un symbole de début &lt;s&gt;), et les étiquettes à prédire sont la phrase originale. Ainsi la position i ne peut s’appuyer que sur les sorties connues aux positions &lt; i pour prédire le mot i — exactement le même « décalage d’un cran » que le pré-entraînement du chapitre 09. Elle passe aussi par l’embedding × √d et l’encodage positionnel.
+1yo0r28
+Input (shifted right) → labels to predict
+Entrée (décalée à droite) → étiquettes à prédire
+1qklneh
+↓ each position predicts
+↓ chaque position prédit
+1afr0a3
+Decoder · masked multi-head self-attention
+Décodeur · auto-attention multi-têtes masquée
+16mv6vq
+The decoder’s self-attention adds a <b>subsequent-position mask</b>: <code>subsequent_mask</code> hides the “future” with an upper triangle (filled with −1e9 in <code>attention</code>, so the weight is 0 after softmax). All positions can then be computed in parallel during training without peeking at the answer. Every layer of MiniMind is this kind of masked self-attention.
+L’auto-attention du décodeur ajoute un <b>masque des positions suivantes</b> : <code>subsequent_mask</code> masque le « futur » avec un triangle supérieur (rempli de −1e9 dans <code>attention</code>, donc un poids nul après softmax). Toutes les positions peuvent ainsi être calculées en parallèle à l’entraînement sans voir la réponse. Chaque couche de MiniMind est une auto-attention masquée de ce type.
+1qe6php
+Left: the mask (grey = masked); right: attention weights after masking (illustrative).
+À gauche : le masque (gris = masqué) ; à droite : les poids d’attention après masquage (illustratifs).
+hqb9wp
+Decoder · cross-attention (encoder–decoder attention)
+Décodeur · attention croisée (encodeur–décodeur)
+19mr2b5
+The third kind of attention: <b>Q comes from the decoder</b> (the previous sublayer’s output), <b>K and V come from the encoder’s memory</b>. Every decoder position can look over the entire source sentence — when predicting “love” it focuses on “爱”. This is the classic “alignment” mechanism of seq2seq models.
+Le troisième type d’attention : <b>Q vient du décodeur</b> (la sortie de la sous-couche précédente), <b>K et V viennent de la memory de l’encodeur</b>. Chaque position du décodeur peut parcourir toute la phrase source — pour prédire « love », elle se concentre sur « 爱 ». C’est le mécanisme classique d’« alignement » des modèles seq2seq.
+ty2tcv
+Attention matrix [T=4, S=3]
+Matrice d’attention [T=4, S=3]
+1d3oyir
+Rows: target-side queries; columns: source-side keys (illustrative values)
+Lignes : requêtes côté cible ; colonnes : clés côté source (valeurs illustratives)
+1637v64
+Decoder · feed-forward, × N = 6
+Décodeur · feed-forward, × N = 6
+96x9lw
+The third sublayer is again a position-wise FFN wrapped in Add & Norm. Decoder layers are also stacked 6 times, with a final LayerNorm.
+La troisième sous-couche est à nouveau un FFN position par position entouré d’un Add & Norm. Les couches du décodeur sont aussi empilées 6 fois, avec une LayerNorm finale.
+naff98
+Linear + Softmax → next-word probabilities
+Linear + Softmax → probabilités du mot suivant
+bhuvhs
+<code>Generator</code> uses a linear layer to map 512 dims to the target vocabulary size, followed by log_softmax. In the paper the two embeddings and this linear layer <b>share one weight matrix</b> — MiniMind does the same (chapter 05).
+<code>Generator</code> utilise une couche linéaire pour projeter les 512 dimensions sur la taille du vocabulaire cible, suivie d’un log_softmax. Dans l’article, les deux embeddings et cette couche linéaire <b>partagent la même matrice de poids</b> — MiniMind fait de même (chapitre 05).
+1sgn66b
+Prediction at the last position (after “you”) (illustrative):
+Prédiction à la dernière position (après « you ») (illustrative) :
+1kzkubc
+MiniMind’s view: keep only the decoder
+Le point de vue de MiniMind : ne garder que le décodeur
+6q3fco
+Drop the whole encoder and the cross-attention, so each decoder layer is just “masked self-attention + FFN”; then swap LayerNorm for RMSNorm, sinusoidal encoding for RoPE, multi-head attention for GQA, and the ReLU FFN for SwiGLU (or MoE) — and you have the architecture of MiniMind (and LLaMA, Qwen, …). Size comparison: the paper’s base model has N = 6, d = 512, h = 8; minimind-3 has K = 8, d = 768, 8 Q heads / 4 KV heads.
+Supprimez tout l’encodeur et l’attention croisée : chaque couche du décodeur se réduit à « auto-attention masquée + FFN » ; remplacez ensuite LayerNorm par RMSNorm, l’encodage sinusoïdal par RoPE, l’attention multi-têtes par GQA et le FFN ReLU par SwiGLU (ou MoE) — et vous obtenez l’architecture de MiniMind (et de LLaMA, Qwen…). Comparaison des tailles : le modèle de base de l’article a N = 6, d = 512, h = 8 ; minimind-3 a K = 8, d = 768, 8 têtes Q / 4 têtes KV.
+8aca3q
+Red labels = the corresponding replacement in MiniMind. The next section expands one MiniMind layer in full.
+Étiquettes rouges = le remplacement correspondant dans MiniMind. La section suivante détaille entièrement une couche de MiniMind.
+11ftrp0
+The original Transformer: “我 爱 你” → “I love you”
+Le Transformer original : « 我 爱 你 » → « I love you »
+1fo475a
+the_annotated_transformer.py (harvardnlp, MIT License)
+the_annotated_transformer.py (harvardnlp, licence MIT)
+qj1mve
+Transformer (Vaswani et al., 2017)
+Transformer (Vaswani et al., 2017)
+fjkq8b
+Left: encoder; right: decoder. Press play and follow the red dot to see how data flows through each module; this panel shows the data shape and a visualization for each step, and the code below is highlighted in sync.
+À gauche : l’encodeur ; à droite : le décodeur. Lancez la lecture et suivez le point rouge pour voir les données traverser chaque module ; ce panneau montre la forme des données et une visualisation à chaque étape, et le code ci-dessous est surligné en synchronisation.
+1n2vc3u
+RoPE (rotate q, k)
+RoPE (rotation de q, k)
+12dbyhc
+hidden_states (from the previous layer)
+hidden_states (de la couche précédente)
+sugg2a
+→ next layer
+→ couche suivante
+fhpfsy
+Input hidden_states
+Entrée hidden_states
+e1wdir
+The hidden state from the embedding (or the previous layer). A copy is saved as <code>residual</code> for the first residual connection.
+L’état caché issu de l’embedding (ou de la couche précédente). Une copie est conservée dans <code>residual</code> pour la première connexion résiduelle.
+172yjwb
+real [B, T, 768]; example [4, 8]
+réel [B, T, 768] ; exemple [4, 8]
+xotm0q
+① input_layernorm (RMSNorm)
+① input_layernorm (RMSNorm)
+ly40zr
+Pre-Norm: first normalize each token’s vector by its root mean square, then feed it to attention (chapter 04).
+Pre-Norm : on normalise d’abord le vecteur de chaque token par sa moyenne quadratique, puis on l’envoie à l’attention (chapitre 04).
+dox8y
+Three linear layers act on the normalized x at the same time. Q has 8 heads while K and V have only 4 (GQA), each head 96-dim: q_proj is 768→768, k_proj / v_proj are 768→384.
+Trois couches linéaires agissent en même temps sur x normalisé. Q a 8 têtes, K et V seulement 4 (GQA), chaque tête de 96 dimensions : q_proj fait 768→768, k_proj / v_proj font 768→384.
+fwhei9
+First 4 dims of Q in the example:
+Les 4 premières dimensions de Q dans l’exemple :
+15rwves
+RMSNorm is applied separately to each head’s q and k (96 dims), keeping attention scores in a controlled numeric range. V is not normalized.
+Une RMSNorm est appliquée séparément aux q et k de chaque tête (96 dimensions), pour garder les scores d’attention dans une plage contrôlée. V n’est pas normalisé.
+1izl68i
+q and k are rotated by an angle depending on the token’s position, injecting position information; the dot product then depends only on relative position (chapter 03.1, animation B).
+q et k sont tournés d’un angle dépendant de la position du token, ce qui injecte l’information de position ; le produit scalaire ne dépend alors que de la position relative (chapitre 03.1, animation B).
+xeeyh
+⑤ Causal attention
+⑤ Attention causale
+38its8
+K and V heads are copied to their matching Q heads (repeat_kv), then causal-masked scaled dot-product attention is computed (via PyTorch’s Flash Attention during training). On the right are the example’s attention weights: each token only looks at itself and earlier tokens.
+Les têtes K et V sont recopiées vers les têtes Q correspondantes (repeat_kv), puis on calcule l’attention par produit scalaire mis à l’échelle avec masque causal (via la Flash Attention de PyTorch à l’entraînement). À droite, les poids d’attention de l’exemple : chaque token ne regarde que lui-même et les tokens précédents.
+otki4x
+Attention weights [B, 8, T, T]
+Poids d’attention [B, 8, T, T]
+1gftkwb
+⑥ Concatenate heads + o_proj
+⑥ Concaténation des têtes + o_proj
+b7b3na
+The outputs of the 8 heads are concatenated back to 768 dims, then o_proj (768→768) mixes information across heads.
+Les sorties des 8 têtes sont concaténées en 768 dimensions, puis o_proj (768→768) mélange l’information des différentes têtes.
+16bogo6
+Attention output
+Sortie de l’attention
+4lkdpx
+⑦ First residual ⊕
+⑦ Premier résiduel ⊕
+c2b4qj
+The attention output is added back to the original input: <code>h = x + Attn(Norm(x))</code>.
+La sortie de l’attention est ajoutée à l’entrée d’origine : <code>h = x + Attn(Norm(x))</code>.
+1yh46ls
+Another RMSNorm before the FFN; this h is also kept for the second residual.
+Une autre RMSNorm avant le FFN ; ce h est aussi conservé pour le second résiduel.
+15tcofv
+⑨ gate_proj and up_proj
+⑨ gate_proj et up_proj
+1tkavlk
+Two parallel linear layers lift 768 dims up to 2432 (8 → 16 in the example).
+Deux couches linéaires parallèles font passer de 768 à 2432 dimensions (8 → 16 dans l’exemple).
+1rs5i6
+gate_proj(x), up_proj(x)
+gate_proj(x), up_proj(x)
+jhyjh
+First 8 dims of gate:
+Les 8 premières dimensions de gate :
+1htbote
+gate goes through the SiLU activation (x·σ(x)) and is multiplied element-wise with up: the gate decides “how much to let through” for each intermediate feature.
+gate passe par l’activation SiLU (x·σ(x)) puis est multiplié élément par élément avec up : le gate décide « combien laisser passer » pour chaque caractéristique intermédiaire.
+1crkeou
+Back down to 768 dims. In the MoE version, the whole FFN box is replaced by a Router + 4 such experts (chapter 03.2).
+Retour à 768 dimensions. Dans la version MoE, tout le bloc FFN est remplacé par un Router + 4 experts de ce type (chapitre 03.2).
+sl1w2u
+FFN output
+Sortie du FFN
+1at14bm
+⑫ Second residual ⊕
+⑫ Second résiduel ⊕
+1kbwgbu
+<code>h = h + FFN(Norm(h))</code>. The layer is done and the shape is still <code>[B, T, 768]</code>.
+<code>h = h + FFN(Norm(h))</code>. La couche est terminée et la forme reste <code>[B, T, 768]</code>.
+1qk5ml2
+Layer output
+Sortie de la couche
+14mx63m
+× K = 8 layers
+× K = 8 couches
+v8jigm
+The same structure (with different parameters) is stacked 8 times. Shallow layers mostly capture morphology and local collocations; deeper layers gradually form more abstract meaning.
+La même structure (avec des paramètres différents) est empilée 8 fois. Les couches basses capturent surtout la morphologie et les collocations locales ; les couches profondes forment peu à peu un sens plus abstrait.
+1rqyu3w
+MiniMindBlock expanded: data flow through every linear layer
+MiniMindBlock en détail : le flux de données à travers chaque couche linéaire
+osr2d4
+Green box: attention sublayer; blue box: feed-forward sublayer; the two lines on the right are residuals. Press play — this panel shows the example data (4 tokens × 8 dims) after each step.
+Bloc vert : sous-couche d’attention ; bloc bleu : sous-couche feed-forward ; les deux lignes à droite sont les résiduels. Lancez la lecture — ce panneau affiche les données de l’exemple (4 tokens × 8 dimensions) après chaque étape.
+1yipkcn
+MiniMindModel.forward: stack K layers
+MiniMindModel.forward : empiler K couches

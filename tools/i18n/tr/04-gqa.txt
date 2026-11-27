@@ -1,0 +1,366 @@
+1ig6fc7
+4 heads
+4 têtes
+gknv2j
+8 heads
+8 têtes
+1qq0b9e
+repeat_kv: each KV head serves 2 Q heads
+repeat_kv : chaque tête KV sert 2 têtes Q
+1349wp2
++ QK-Norm, RoPE
++ QK-Norm, RoPE
+lltkcl
+Inputs: query, key, value
+Entrées : query, key, value
+1k0oh6c
+Multi-head attention takes three inputs. In self-attention all three are the same tensor x (<code>self_attn(x, x, x, mask)</code>); in encoder–decoder attention the query comes from the decoder while key and value come from the encoder’s memory.
+L’attention multi-têtes prend trois entrées. En auto-attention, ce sont le même tenseur x (<code>self_attn(x, x, x, mask)</code>) ; en attention encodeur–décodeur, la query vient du décodeur tandis que key et value viennent de la memory de l’encodeur.
+6ydn93
+① Linear projections, split into h heads
+① Projections linéaires, découpage en h têtes
+13f0ot0
+The first 3 <code>Linear(512, 512)</code> layers project Q, K and V; a <code>view</code> then splits them into h = 8 heads of d_k = 512 / 8 = 64 dims each, and <code>transpose</code> moves the head dimension forward. Each head is smaller, so 8 heads cost about the same as a single 512-dim head.
+Les 3 premières <code>Linear(512, 512)</code> projettent Q, K et V ; un <code>view</code> les découpe ensuite en h = 8 têtes de d_k = 512 / 8 = 64 dimensions, et <code>transpose</code> place la dimension des têtes en avant. Chaque tête est plus petite, donc 8 têtes coûtent à peu près autant qu’une seule tête de 512 dimensions.
+1a76y6w
+Projection + head split
+Projection + découpage en têtes
+vs2tt8
+The “stacked boxes” mean each of the h heads has its own copy (in the implementation, different slices of one big matrix).
+Les « boîtes empilées » signifient que chacune des h têtes a sa propre copie (dans l’implémentation, différentes tranches d’une même grande matrice).
+1v0wwj3
+② Scaled dot-product attention per head: first Q·Kᵀ
+② Attention par produit scalaire mis à l’échelle dans chaque tête : d’abord Q·Kᵀ
+1vxq8h6
+All heads are computed together in a batch (the box in the middle of the right diagram — expanded, it is the left diagram). Step one, MatMul: multiply the query by the transposed key to get the similarity of every token pair. Below is an example for one head (T = 4, d_k = 4).
+Toutes les têtes sont calculées ensemble en batch (la boîte au milieu du schéma de droite — dépliée, c’est le schéma de gauche). Première étape, MatMul : multiplier la query par la key transposée pour obtenir la similarité de chaque paire de tokens. Voici un exemple pour une tête (T = 4, d_k = 4).
+16f0km
+Scale: divide by √d_k
+Scale : division par √d_k
+11f8k62
+If each component of q and k is an independent random variable with mean 0 and variance 1, the dot product <code>q·k = Σ qᵢkᵢ</code> has variance d_k. The larger d_k, the larger the dot products, pushing softmax into saturated regions with tiny gradients. Dividing by √d_k brings the variance back to 1. (This is why additive attention beats unscaled dot-product attention for large d_k.) You can verify it yourself in the interactive demo below.
+Si chaque composante de q et k est une variable aléatoire indépendante de moyenne 0 et de variance 1, le produit scalaire <code>q·k = Σ qᵢkᵢ</code> a une variance d_k. Plus d_k est grand, plus les produits scalaires sont grands, poussant le softmax dans des zones saturées aux gradients minuscules. Diviser par √d_k ramène la variance à 1. (C’est pourquoi l’attention additive bat l’attention par produit scalaire non mise à l’échelle quand d_k est grand.) Vérifiez-le vous-même dans la démo interactive ci-dessous.
+1qargcq
+Mask (optional)
+Mask (optionnel)
+tylgui
+The dashed box means optional: encoder self-attention only masks padding; decoder self-attention also uses <code>subsequent_mask</code> to hide the future. Masked positions are filled with −1e9, so their weight is ≈0 after softmax. <code>mask.unsqueeze(1)</code> applies the same mask to all h heads.
+La boîte en pointillés signifie optionnel : l’auto-attention de l’encodeur ne masque que le padding ; celle du décodeur utilise aussi <code>subsequent_mask</code> pour masquer le futur. Les positions masquées sont remplies de −1e9, leur poids vaut donc ≈0 après softmax. <code>mask.unsqueeze(1)</code> applique le même masque aux h têtes.
+dicaaa
+Causal mask: upper triangle hidden
+Masque causal : triangle supérieur masqué
+1olneht
+SoftMax: each row becomes probabilities
+SoftMax : chaque ligne devient une distribution
+1cwks89
+Softmax along the last dimension: each query’s weights over all keys sum to 1. During training, dropout is also applied to the attention weights.
+Softmax selon la dernière dimension : les poids de chaque query sur toutes les keys somment à 1. Pendant l’entraînement, un dropout est aussi appliqué aux poids d’attention.
+p1d5xb
+[B, 8, T, T], each row sums to 1
+[B, 8, T, T], chaque ligne somme à 1
+19hyxp0
+MatMul: aggregate V by weight
+MatMul : agrégation de V selon les poids
+1gsdzu3
+Multiply the attention weights by the values to get each query position’s output: information from other tokens is gathered according to “relevance”. The function also returns <code>p_attn</code> for visualization.
+On multiplie les poids d’attention par les values pour obtenir la sortie de chaque position de query : l’information des autres tokens est rassemblée selon leur « pertinence ». La fonction renvoie aussi <code>p_attn</code> pour la visualisation.
+xl9p1y
+③ Concat: join the h heads back together
+③ Concat : réassembler les h têtes
+1o3jj2t
+Swap the head dimension back, then <code>view</code> into h × d_k = 512 dims. <code>contiguous()</code> is needed because memory is no longer contiguous after transpose, so it must be reorganized before view.
+On remet la dimension des têtes à sa place, puis un <code>view</code> donne h × d_k = 512 dimensions. <code>contiguous()</code> est nécessaire car la mémoire n’est plus contiguë après transpose ; il faut la réorganiser avant le view.
+4wsm9r
+Final Linear (W^O)
+Linear finale (W^O)
+1u44zcn
+The 4th <code>Linear(512, 512)</code> is W<sup>O</sup> in the formula, mixing the heads’ results: <code>MultiHead(Q,K,V) = Concat(head₁…head_h)·W<sup>O</sup></code>, where <code>headᵢ = Attention(QWᵢ<sup>Q</sup>, KWᵢ<sup>K</sup>, VWᵢ<sup>V</sup>)</code>. Multiple heads let the model attend to information from different representation subspaces at different positions at the same time; with a single head this would be averaged away.
+La 4e <code>Linear(512, 512)</code> est W<sup>O</sup> dans la formule ; elle mélange les résultats des têtes : <code>MultiHead(Q,K,V) = Concat(head₁…head_h)·W<sup>O</sup></code>, où <code>headᵢ = Attention(QWᵢ<sup>Q</sup>, KWᵢ<sup>K</sup>, VWᵢ<sup>V</sup>)</code>. Plusieurs têtes permettent au modèle de prêter attention simultanément à des sous-espaces de représentation différents à des positions différentes ; avec une seule tête, cette information serait moyennée.
+17mkp8r
+From MHA to MiniMind’s GQA
+De la MHA à la GQA de MiniMind
+kjaqp3
+MiniMind’s <code>Attention</code> has the same skeleton as <code>MultiHeadedAttention</code> above (project → split heads → scaled dot product → concat → output projection). The differences: ① the 4 linear layers are no longer the same size — Q projects to 8 heads, K and V to only 4 heads, reused via <code>repeat_kv</code> (GQA); ② the linear layers have no bias; ③ after splitting heads, q and k get QK-Norm and RoPE; ④ training uses <code>F.scaled_dot_product_attention</code> (Flash Attention) to do every step of the left diagram in one call.
+L’<code>Attention</code> de MiniMind a le même squelette que <code>MultiHeadedAttention</code> ci-dessus (projection → découpage en têtes → produit scalaire mis à l’échelle → concaténation → projection de sortie). Les différences : ① les 4 couches linéaires n’ont plus la même taille — Q est projeté sur 8 têtes, K et V sur seulement 4, réutilisées via <code>repeat_kv</code> (GQA) ; ② les couches linéaires n’ont pas de biais ; ③ après le découpage, q et k passent par QK-Norm et RoPE ; ④ l’entraînement utilise <code>F.scaled_dot_product_attention</code> (Flash Attention) pour faire toutes les étapes du schéma de gauche en un seul appel.
+1lhadxe
+Red labels = changes in minimind-3. Animation A later in this chapter walks through GQA’s projections and repeat_kv step by step.
+Étiquettes rouges = changements dans minimind-3. L’animation A plus loin dans ce chapitre détaille pas à pas les projections de la GQA et repeat_kv.
+1lbfihn
+Paper Figure 2: Scaled Dot-Product Attention & Multi-Head Attention
+Figure 2 de l’article : Scaled Dot-Product Attention & Multi-Head Attention
+bqzyfj
+Left: scaled dot-product attention inside one head; right: multi-head attention — the box in the middle, expanded, is the left diagram. Press play; the code below is highlighted in sync.
+À gauche : l’attention par produit scalaire dans une tête ; à droite : l’attention multi-têtes — la boîte du milieu, dépliée, est le schéma de gauche. Lancez la lecture ; le code ci-dessous est surligné en synchronisation.
+1bbb33b
+Interactive
+Interactif
+62xcl2
+Why divide by √d_k?
+Pourquoi diviser par √d_k ?
+1mfpc6u
+Randomly generate a query and 6 keys (each component standard normal) and compare softmax(q·k) with softmax(q·k / √d_k). Drag d_k up: without scaling the distribution quickly becomes “one at 100%, the rest at 0%”, and gradients nearly vanish.
+On génère au hasard une query et 6 keys (chaque composante suit une loi normale standard) et on compare softmax(q·k) et softmax(q·k / √d_k). Augmentez d_k : sans mise à l’échelle, la distribution devient vite « une à 100 %, les autres à 0 % », et les gradients disparaissent presque.
+1shmhbs
+🎲 Resample
+🎲 Rééchantillonner
+15ifbrx
+softmax(q·k)  unscaled
+softmax(q·k)  sans mise à l’échelle
+1ux9ig1
+softmax(q·k / √d_k)  scaled
+softmax(q·k / √d_k)  mis à l’échelle
+1au7fxz
+Std of the dot products q·k ≈ <b>{0}</b> (theory: √d_k = {1}). Max probability without scaling <b>{2}%</b>, with scaling <b>{3}%</b>.
+Écart-type des produits scalaires q·k ≈ <b>{0}</b> (théorie : √d_k = {1}). Probabilité maximale sans mise à l’échelle <b>{2} %</b>, avec mise à l’échelle <b>{3} %</b>.
+1y1k6hx
+GQA: Grouped-Query Attention
+GQA : attention à requêtes groupées
+1l86bta
+Attention is the only way tokens exchange information. Each token produces three vectors: a <b>Query</b> (what am I looking for), a <b>Key</b> (what can I offer) and a <b>Value</b> (my content). The dot product of Q with every K measures relevance, and V is summed with those relevance weights. <b>GQA</b> lets several query heads share one set of K/V heads, greatly shrinking the inference-time KV cache with almost no loss in quality.
+L’attention est le seul moyen pour les tokens d’échanger de l’information. Chaque token produit trois vecteurs : une <b>Query</b> (ce que je cherche), une <b>Key</b> (ce que je peux offrir) et une <b>Value</b> (mon contenu). Le produit scalaire de Q avec chaque K mesure la pertinence, et les V sont sommés avec ces poids. La <b>GQA</b> fait partager un même jeu de têtes K/V à plusieurs têtes de query, ce qui réduit fortement le cache KV à l’inférence, presque sans perte de qualité.
+1yzu2i5
+Starting from multi-head attention (The Annotated Transformer)
+En partant de l’attention multi-têtes (The Annotated Transformer)
+1yob88c
+GQA is a small modification of standard <b>multi-head attention (MHA)</b>. First, let’s walk through every step of attention using Figure 2 of <i>Attention Is All You Need</i> (redrawn for this site) and The Annotated Transformer’s implementation:
+La GQA est une petite modification de l’<b>attention multi-têtes (MHA)</b> standard. Parcourons d’abord chaque étape de l’attention à l’aide de la Figure 2 de <i>Attention Is All You Need</i> (redessinée pour ce site) et de l’implémentation de The Annotated Transformer :
+1i78nbi
+MultiHead(Q, K, V) = Concat(head₁, …, head_h) Wᴼ,  headᵢ = Attention(QWᵢᑫ, KWᵢᴷ, VWᵢⱽ)
+MultiHead(Q, K, V) = Concat(head₁, …, head_h) Wᴼ,  headᵢ = Attention(QWᵢᑫ, KWᵢᴷ, VWᵢⱽ)
+14cy57a
+Three uses of attention
+Trois usages de l’attention
+rk1vo4
+Encoder self-attention
+Auto-attention de l’encodeur
+kkvk6t
+Q, K and V all come from the previous encoder layer’s output; every position can see all positions.
+Q, K et V viennent tous de la sortie de la couche d’encodeur précédente ; chaque position voit toutes les positions.
+91pm0g
+Decoder masked self-attention
+Auto-attention masquée du décodeur
+1lk9l0v
+Again Q=K=V, but a mask blocks later positions to keep things autoregressive. <b>This is the only kind MiniMind uses.</b>
+Toujours Q=K=V, mais un masque bloque les positions suivantes pour rester autorégressif. <b>C’est le seul type utilisé par MiniMind.</b>
+q3gxxt
+Encoder–decoder attention
+Attention encodeur–décodeur
+1p794mo
+Q comes from the decoder, K and V from the encoder output, so every decoder position can look over the whole input sequence (see chapter 03).
+Q vient du décodeur, K et V de la sortie de l’encodeur, de sorte que chaque position du décodeur peut parcourir toute la séquence d’entrée (voir le chapitre 03).
+k64g5f
+Back to MiniMind: how GQA reduces the number of K and V heads, and how RoPE and causal attention are computed in detail.
+Retour à MiniMind : comment la GQA réduit le nombre de têtes K et V, et comment RoPE et l’attention causale sont calculés en détail.
+1i0r0bo
+Input x (already through RMSNorm)
+Entrée x (déjà passée par RMSNorm)
+e20p9j
+K = x · Wk, V = x · Wv (only 2 heads)
+K = x · Wk, V = x · Wv (seulement 2 têtes)
+vufby3
+.view(): split by head
+.view() : découpage par tête
+7npbcq
+QK-Norm: one more RMSNorm on each head’s q and k
+QK-Norm : une RMSNorm de plus sur les q et k de chaque tête
+1erpkcx
+RoPE: inject position into Q and K
+RoPE : injecter la position dans Q et K
+2y8j7p
+Q and K are rotated by an angle depending on the token’s position (V is not rotated). After rotation their dot product depends only on <b>relative position</b> — the animation below demonstrates this.
+Q et K sont tournés d’un angle dépendant de la position du token (V n’est pas tourné). Après rotation, leur produit scalaire ne dépend que de la <b>position relative</b> — l’animation ci-dessous le montre.
+11ak4vt
+repeat_kv: copy KV heads to every Q head
+repeat_kv : recopier les têtes KV vers chaque tête Q
+1jrobew
+How much is saved?
+Combien économise-t-on ?
+1finr89
+Animation A · Q/K/V projections and KV head grouping
+Animation A · Projections Q/K/V et regroupement des têtes KV
+uvvdyq
+Attention (MiniMind source)
+Attention (code source de MiniMind)
+1nxr1g2
+8 Q heads / 8 KV heads
+8 têtes Q / 8 têtes KV
+k9duza
+8 Q heads / 4 KV heads
+8 têtes Q / 4 têtes KV
+d5lwtj
+8 Q heads / 1 KV head
+8 têtes Q / 1 tête KV
+ahn8pw
+KV cache:
+Cache KV :
+19shr18
+RoPE: encoding position as “rotation”
+RoPE : encoder la position par une « rotation »
+1oyi5q6
+Attention by itself ignores order: shuffle the tokens and each token’s weighted sum stays the same. RoPE (Rotary Position Embedding) treats every two dimensions of Q and K as a vector in a 2D plane and <b>rotates the vector at position m by an angle m·θ</b>. Rotation doesn’t change length, and the angle between two rotated vectors depends only on the position difference m−n, so <code>q·k</code> naturally encodes <b>relative position</b>.
+L’attention seule ignore l’ordre : mélangez les tokens et la somme pondérée de chacun reste la même. RoPE (Rotary Position Embedding) considère chaque paire de dimensions de Q et K comme un vecteur d’un plan 2D et <b>fait tourner le vecteur en position m d’un angle m·θ</b>. Une rotation ne change pas la longueur, et l’angle entre deux vecteurs tournés ne dépend que de l’écart de positions m−n : <code>q·k</code> encode donc naturellement la <b>position relative</b>.
+nsomnk
+Position 0: no rotation
+Position 0 : pas de rotation
+ev05wq
+Relative position: q@3 · k@1
+Position relative : q@3 · k@1
+1pjnawd
+Shift both: q@5 · k@3
+Décalage des deux : q@5 · k@3
+g8fuzv
+Animation B · RoPE rotary position embedding (a 2D slice)
+Animation B · Encodage positionnel rotatif RoPE (une coupe 2D)
+wjnp4t
+model_minimind.py · RoPE (MiniMind source)
+model_minimind.py · RoPE (code source de MiniMind)
+8i8mzm
+<span class="lbl">θ = 0.55 rad is for illustration only; in practice each pair of dims has a different frequency. MiniMind uses rope_theta = 1e6 and max_position_embeddings = 32768, and YaRN extrapolation can be enabled at inference.</span>
+<span class="lbl">θ = 0,55 rad n’est qu’une illustration ; en pratique chaque paire de dimensions a sa propre fréquence. MiniMind utilise rope_theta = 1e6 et max_position_embeddings = 32768, et l’extrapolation YaRN peut être activée à l’inférence.</span>
+1kqd6ma
+The core attention computation
+Le calcul central de l’attention
+19spqh
+Now let’s follow the full computation of <b>Q head 0</b> (which uses KV head 0) — QK-Norm already applied, RoPE omitted so the numbers stay readable. During training MiniMind takes the <code>F.scaled_dot_product_attention</code> (Flash Attention) path, which is mathematically identical to the hand-written path below, just faster and lighter on memory. The formula fits on one line:
+Suivons maintenant le calcul complet de la <b>tête Q 0</b> (qui utilise la tête KV 0) — QK-Norm déjà appliquée, RoPE omis pour garder des nombres lisibles. À l’entraînement, MiniMind passe par <code>F.scaled_dot_product_attention</code> (Flash Attention), mathématiquement identique au chemin écrit à la main ci-dessous, mais plus rapide et plus économe en mémoire. La formule tient en une ligne :
+1884zb
+Take Q, K, V of head 0
+Prendre Q, K, V de la tête 0
+6t5d15
+Scores: S = Q · Kᵀ
+Scores : S = Q · Kᵀ
+y80hee
+Row i, column j = dot product of token i’s query with token j’s key: “how interested i is in j”.
+Ligne i, colonne j = produit scalaire de la query du token i avec la key du token j : « à quel point i s’intéresse à j ».
+4wn24b
+Scale: divide by √d
+Mise à l’échelle : division par √d
+8bf6bl
+Causal mask: hide the future
+Masque causal : cacher le futur
+e29hl0
+A language model generates left to right: when predicting the next word at position i, it must not peek at tokens after i. Add −∞ to the upper triangle and their weights become 0 after softmax.
+Un modèle de langage génère de gauche à droite : pour prédire le mot suivant à la position i, il ne doit pas voir les tokens après i. On ajoute −∞ au triangle supérieur, et leurs poids valent 0 après softmax.
+1ykbhb5
+softmax: each row becomes probabilities
+softmax : chaque ligne devient une distribution
+1v1egpq
+Softmax each row to get the attention weights P: non-negative, each row summing to 1. Row 0 can only see itself, so its weight is 1.00.
+On applique softmax à chaque ligne pour obtenir les poids d’attention P : positifs, chaque ligne sommant à 1. La ligne 0 ne voit qu’elle-même, son poids vaut donc 1,00.
+pbtoqh
+Weighted sum: O = P · V
+Somme pondérée : O = P · V
+62yyls
+Each token’s output = a weighted sum of all (visible) V using its own row of weights. This is how information flows from other tokens into the current one.
+La sortie de chaque token = somme des V (visibles) pondérée par sa propre ligne de poids. C’est ainsi que l’information circule des autres tokens vers le token courant.
+4akakr
+Concatenate all heads + o_proj
+Concaténer toutes les têtes + o_proj
+kivkwf
+Animation C · The full computation of one attention head
+Animation C · Le calcul complet d’une tête d’attention
+ohzn4n
+Summary
+Résumé
+ci7hz0
+<b>Q·Kᵀ</b> decides “who to look at”, <b>V</b> decides “what to take”. Attention is the only channel of information between tokens.
+<b>Q·Kᵀ</b> décide « qui regarder », <b>V</b> décide « quoi prendre ». L’attention est le seul canal d’information entre tokens.
+11x3n07
+<b>Multiple heads</b>: each head uses different projections and learns different attention patterns (syntax, coreference, neighbouring words…).
+<b>Plusieurs têtes</b> : chaque tête utilise des projections différentes et apprend des motifs d’attention différents (syntaxe, coréférence, mots voisins…).
+sa13ez
+<b>GQA</b>: several Q heads share one set of K/V, shrinking the KV cache to n_kv / n_heads (minimind-3: 4/8).
+<b>GQA</b> : plusieurs têtes Q partagent un jeu de K/V, ce qui réduit le cache KV à n_kv / n_heads (minimind-3 : 4/8).
+5d340m
+<b>QK-Norm</b>: RMSNorm on each head’s q and k keeps attention logits in a stable numeric range.
+<b>QK-Norm</b> : une RMSNorm sur les q et k de chaque tête garde les logits d’attention dans une plage numérique stable.
+94aeqf
+<b>RoPE</b>: rotating Q/K injects position; the dot product depends only on relative position, which extrapolates well.
+<b>RoPE</b> : la rotation de Q/K injecte la position ; le produit scalaire ne dépend que de la position relative, ce qui extrapole bien.
+1iy31jr
+<b>Causal mask</b>: ensures every position only sees the past during training, so “predict the next word” can be trained for all positions in parallel at once.
+<b>Masque causal</b> : garantit qu’à l’entraînement chaque position ne voit que le passé, ce qui permet d’entraîner « prédire le mot suivant » sur toutes les positions en parallèle.
+4m2ays
+4 tokens of {0} dims each. To keep things readable we use <b>{1} Q heads, {2} KV heads, {3} dims per head</b> (minimind-3 has 8 Q heads, 4 KV heads, 96 dims per head — the same 2:1 Q/KV ratio).
+4 tokens de {0} dimensions chacun. Pour rester lisible, on prend <b>{1} têtes Q, {2} têtes KV, {3} dimensions par tête</b> (minimind-3 a 8 têtes Q, 4 têtes KV, 96 dimensions par tête — le même rapport Q/KV de 2:1).
+1oeomlo
+Query projection: <code>[4, {0}] × [{1}, {2}×{3}]</code> → <code>[4, {4}]</code>. Every {5} columns belong to one head.
+Projection des queries : <code>[4, {0}] × [{1}, {2}×{3}]</code> → <code>[4, {4}]</code>. Chaque groupe de {5} colonnes appartient à une tête.
+qwdqt7
+K/V are projected to only <b>{0} heads</b>, so the matrix is half as wide as Q: <code>[4, {1}]</code>. This is where GQA saves parameters and memory.
+K/V ne sont projetés que sur <b>{0} têtes</b> : la matrice est deux fois moins large que Q : <code>[4, {1}]</code>. C’est là que la GQA économise paramètres et mémoire.
+hxx0au
+<code>view</code> doesn’t move data; it just treats the last dimension as <code>[heads, head_dim]</code>. Colours show the groups: in <span style="color:{0}">■ group 0</span>, Q heads 0 and 1 share KV head 0; in <span style="color:{1}">■ group 1</span>, Q heads 2 and 3 share KV head 1.
+<code>view</code> ne déplace pas les données ; il interprète simplement la dernière dimension comme <code>[têtes, head_dim]</code>. Les couleurs indiquent les groupes : dans le <span style="color:{0}">■ groupe 0</span>, les têtes Q 0 et 1 partagent la tête KV 0 ; dans le <span style="color:{1}">■ groupe 1</span>, les têtes Q 2 et 3 partagent la tête KV 1.
+rf14al
+Like Qwen3, minimind-3 applies RMSNorm separately to <b>each head’s</b> q and k vectors (head_dim dims) before RoPE. This keeps q·k in a controlled range so attention logits don’t blow up because of a few large dimensions, and training is more stable. V is not normalized.
+Comme Qwen3, minimind-3 applique une RMSNorm séparée aux vecteurs q et k de <b>chaque tête</b> (head_dim dimensions) avant RoPE. Cela garde q·k dans une plage contrôlée : les logits d’attention n’explosent pas à cause de quelques grandes dimensions, et l’entraînement est plus stable. V n’est pas normalisé.
+odlhcc
+Before computing attention, each KV head is copied {0} times to match the number of Q heads. <code>expand</code> doesn’t actually copy memory, so <b>the KV cache only stores {1} heads</b>.
+Avant de calculer l’attention, chaque tête KV est copiée {0} fois pour correspondre au nombre de têtes Q. <code>expand</code> ne copie pas réellement la mémoire, donc <b>le cache KV ne stocke que {1} têtes</b>.
+1brfwoa
+minimind-3 has 8 Q heads and 4 KV heads: its K/V projection parameters and KV cache are only <b>1/2</b> of standard multi-head attention (MHA) (the legacy minimind2 used 2 KV heads, i.e. 1/4). MHA (each Q head has its own KV) and MQA (all Q heads share 1 KV) are the two extremes of GQA.
+minimind-3 a 8 têtes Q et 4 têtes KV : ses paramètres de projection K/V et son cache KV ne représentent que <b>1/2</b> de ceux d’une attention multi-têtes (MHA) standard (l’ancien minimind2 utilisait 2 têtes KV, soit 1/4). La MHA (chaque tête Q a ses propres KV) et la MQA (toutes les têtes Q partagent 1 KV) sont les deux extrêmes de la GQA.
+z1x9le
+Take two dimensions of Q: <code>q = ({0})</code>. At position 0 the rotation angle is 0.
+Prenons deux dimensions de Q : <code>q = ({0})</code>. En position 0, l’angle de rotation est 0.
+upgedq
+Position {0}: rotate by {1}θ
+Position {0} : rotation de {1}θ
+gib1l8
+When the same q appears at position {0}, it is rotated by {1}×θ = {2} rad. “The same word” points in different directions at different positions, which is how the model tells order apart.
+Quand le même q apparaît en position {0}, il est tourné de {1}×θ = {2} rad. « Le même mot » pointe dans des directions différentes selon sa position : c’est ainsi que le modèle distingue l’ordre.
+1ev1r7h
+Now take a k at position 1. The dot product of q@3 and k@1 = <b>{0}</b>.
+Prenons maintenant un k en position 1. Le produit scalaire de q@3 et k@1 = <b>{0}</b>.
+1w0xsqx
+Shift both by 2 positions: q@5 · k@3 = <b>{0}</b> — <b>exactly the same</b>! The dot product depends only on the position difference 5−3 = 3−1 = 2. This is RoPE’s key property.
+Décalons les deux de 2 positions : q@5 · k@3 = <b>{0}</b> — <b>exactement pareil</b> ! Le produit scalaire ne dépend que de l’écart de positions 5−3 = 3−1 = 2. C’est la propriété clé de RoPE.
+1uompcd
+q@5 · k@3 = {0}  (same as the previous step)
+q@5 · k@3 = {0}  (identique à l’étape précédente)
+vkj0sw
+Q₀ is columns 0 and 1 of Q; it belongs to group 0, so it uses KV head 0. Each is <code>[4, {0}]</code>. K is drawn transposed as Kᵀ to make the matrix product easier to follow.
+Q₀ correspond aux colonnes 0 et 1 de Q ; il appartient au groupe 0 et utilise donc la tête KV 0. Chacun est de forme <code>[4, {0}]</code>. K est dessiné transposé (Kᵀ) pour faciliter la lecture du produit matriciel.
+1022b4h
+Divide by √{0}. The higher the dimension, the larger the variance of the dot product, and softmax becomes extreme (nearly one-hot) with vanishing gradients. Scaling brings the variance back to around 1.
+Division par √{0}. Plus la dimension est grande, plus la variance du produit scalaire augmente, et le softmax devient extrême (presque one-hot) avec des gradients qui s’évanouissent. La mise à l’échelle ramène la variance autour de 1.
+j3dazt
+The 4 heads each do the same computation independently (each focusing on different patterns); their outputs are concatenated back to <code>[4, {0}]</code>, then the <code>o_proj</code> linear layer mixes the heads’ information, returning to <code>[4, {1}]</code>.
+Les 4 têtes effectuent chacune le même calcul indépendamment (chacune se concentrant sur des motifs différents) ; leurs sorties sont concaténées en <code>[4, {0}]</code>, puis la couche linéaire <code>o_proj</code> mélange l’information des têtes pour revenir à <code>[4, {1}]</code>.
+6q5zte
+number of Q heads: 8
+nombre de têtes Q : 8
+mlcfyu
+number of KV heads: 4
+nombre de têtes KV : 4
+5hva0h
+each KV head is shared by 2 Q heads
+chaque tête KV est partagée par 2 têtes Q
+c65m9r
+QK-Norm (same as Qwen3)
+QK-Norm (comme Qwen3)
+2gi95d
+RMSNorm applied to each head separately
+RMSNorm appliquée à chaque tête séparément
+if9n05
+KV cache (chapter 08)
+cache KV (chapitre 08)
+s5yvyi
+hand-written version, mathematically equivalent to the flash path
+version écrite à la main, mathématiquement équivalente au chemin flash
+ve25ur
+concatenate all heads
+concaténer toutes les têtes
+jijell
+one frequency per pair of dims: θ_i = rope_base^(-2i/dim); low dims rotate fast, high dims slowly
+une fréquence par paire de dimensions : θ_i = rope_base^(-2i/dim) ; les dimensions basses tournent vite, les hautes lentement
+1vj642h
+YaRN: training-free extrapolation to longer contexts at inference (omitted here)
+YaRN : extrapolation sans entraînement vers des contextes plus longs à l’inférence (omis ici)
+1hnib31
+[end, dim/2]: angle m·θ_i at position m
+[end, dim/2] : angle m·θ_i à la position m
+1iwqtc1
+2D rotation: (x, y) -> (x·cos − y·sin, y·cos + x·sin)
+rotation 2D : (x, y) -> (x·cos − y·sin, y·cos + x·sin)

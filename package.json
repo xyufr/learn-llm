@@ -1,0 +1,13 @@
+{
+  "name": "learn-llm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "看数据如何流过一个大语言模型：按 MiniMind 结构逐章动画 + 代码讲解",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

@@ -1,0 +1,261 @@
+1slapka
+RLHF · DPO: Direct Preference Optimization
+RLHF · DPO : optimisation directe des préférences
+yxjd3j
+SFT only shows the model “what a good answer looks like”, never “what a worse answer looks like”. RLHF fixes this with <b>human preferences</b>: for the same question, one better and one worse answer (chosen / rejected). The classic recipe trains a reward model and then runs PPO; <b>DPO</b> showed you can skip both and use a classification-style loss directly, making the model raise the probability of chosen and lower that of rejected <b>relative to a reference model</b>.
+Le SFT ne montre au modèle que « ce à quoi ressemble une bonne réponse », jamais « ce à quoi ressemble une moins bonne ». Le RLHF corrige cela avec des <b>préférences humaines</b> : pour une même question, une meilleure et une moins bonne réponse (chosen / rejected). La recette classique entraîne un modèle de récompense puis lance PPO ; <b>DPO</b> a montré qu’on peut sauter ces deux étapes et utiliser directement une perte de type classification, qui fait augmenter la probabilité de chosen et baisser celle de rejected <b>par rapport à un modèle de référence</b>.
+v7rrqq
+Recommend a science-fiction novel
+Recommande-moi un roman de science-fiction
+1aczeff
+Try “The Three-Body Problem” — hugely imaginative and well worth reading.
+Essaie « Le Problème à trois corps » — une imagination grandiose, à lire absolument.
+nwwqe2
+No idea.
+Aucune idée.
+118pgfb
+Preference data: one question, one good and one bad answer
+Données de préférence : une question, une bonne et une mauvaise réponse
+12qabqv
+MiniMind’s <code>dpo.jsonl</code> is sampled from DPO-En-Zh-20k; each entry holds two complete conversations, chosen and rejected. Both go into one batch: first half chosen, second half rejected.
+Le fichier <code>dpo.jsonl</code> de MiniMind est échantillonné depuis DPO-En-Zh-20k ; chaque entrée contient deux conversations complètes, chosen et rejected. Les deux vont dans un même batch : première moitié chosen, seconde moitié rejected.
+1dim7f1
+Policy model: per-token log p
+Modèle de politique : log p par token
+qjnno4
+Reference model: the same computation (frozen)
+Modèle de référence : même calcul (gelé)
+1dvgnfm
+Two log-ratios
+Deux log-ratios
+9xxhhb
+logits and loss
+logits et perte
+1keeot2
+Gradient direction: push chosen up, push rejected down
+Direction du gradient : pousser chosen vers le haut, rejected vers le bas
+1a6hgim
+Minimizing the loss ⇔ increasing the logits: raise chosen’s probability relative to the reference model and lower rejected’s. The gradient of σ vanishes when the logits are large, so <b>pairs that are already well separated are not over-optimized</b>. The larger β, the weaker the penalty for drifting from the reference model and the more aggressive the learning.
+Minimiser la perte ⇔ augmenter les logits : faire monter la probabilité de chosen par rapport au modèle de référence et baisser celle de rejected. Le gradient de σ s’annule quand les logits sont grands : <b>les paires déjà bien séparées ne sont pas sur-optimisées</b>. Plus β est grand, plus la pénalité pour s’éloigner du modèle de référence est faible et plus l’apprentissage est agressif.
+5fr256
+The DPO loss of one preference pair
+La perte DPO d’une paire de préférences
+19sed9e
+train_dpo.py (excerpt from MiniMind source)
+train_dpo.py (extrait du code source de MiniMind)
+onrcan
+Try it: what β does
+Essayez : l’effet de β
+18n3phl
+DPO uses a static preference dataset that can be trained for several epochs, as stable as supervised learning; it needs only two models, actor and ref, so memory use is low.
+DPO utilise un jeu de préférences statique, sur lequel on peut entraîner plusieurs époques, aussi stable qu’un apprentissage supervisé ; il ne faut que deux modèles, actor et ref, donc peu de mémoire.
+16jtfa5
+Limitations
+Limites
+zl9d1
+No online exploration — it’s mostly used for “preference / safety” alignment and does little to improve whether the model “can solve the problem”. To let the model improve through its own trial and error, you need the online reinforcement learning of the next chapter.
+Pas d’exploration en ligne — il sert surtout à l’alignement « préférences / sécurité » et améliore peu la capacité du modèle à « résoudre le problème ». Pour qu’il progresse par ses propres essais et erreurs, il faut l’apprentissage par renforcement en ligne du chapitre suivant.
+81wve
+The model being trained, π<sub>θ</sub>, reads the whole conversation; we take the log p of each reply token and sum over the reply only (via the mask), giving log π<sub>θ</sub>(y|x) for the whole reply. Chosen has {0} tokens and rejected only {1}, so chosen’s sum is more negative — <b>absolute values alone mean nothing</b>.
+Le modèle entraîné, π<sub>θ</sub>, lit toute la conversation ; on prend le log p de chaque token de la réponse et on somme sur la réponse seulement (via le masque), ce qui donne log π<sub>θ</sub>(y|x) pour toute la réponse. Chosen a {0} tokens et rejected seulement {1}, donc la somme de chosen est plus négative — <b>les valeurs absolues seules ne veulent rien dire</b>.
+1q0x5h2
+The reference model π<sub>ref</sub> is a copy of the SFT model at the start of training, with frozen parameters. log π<sub>ref</sub>(chosen) = {0}, log π<sub>ref</sub>(rejected) = {1}. DPO looks only at <b>changes relative to the reference model</b>, which also acts as a “don’t drift too far” KL constraint.
+Le modèle de référence π<sub>ref</sub> est une copie du modèle SFT au début de l’entraînement, aux paramètres gelés. log π<sub>ref</sub>(chosen) = {0}, log π<sub>ref</sub>(rejected) = {1}. DPO ne regarde que les <b>changements par rapport au modèle de référence</b>, ce qui joue aussi le rôle d’une contrainte KL « ne pas trop s’éloigner ».
+13mqy4i
+Chosen vs rejected in the policy model’s eyes: {0} − ({1}) = <b>{2}</b>; in the reference model’s eyes: <b>{3}</b>.
+Chosen vs rejected selon le modèle de politique : {0} − ({1}) = <b>{2}</b> ; selon le modèle de référence : <b>{3}</b>.
+g4qp2
+logits = {0} − ({1}) = <b>{2}</b>: compared with the reference model, the policy already leans slightly toward chosen. Loss = −log σ(β·logits) = −log σ({3}×{4}) = <b>{5}</b>. It’s a binary cross-entropy for “chosen is better than rejected”.
+logits = {0} − ({1}) = <b>{2}</b> : par rapport au modèle de référence, la politique penche déjà légèrement vers chosen. Perte = −log σ(β·logits) = −log σ({3}×{4}) = <b>{5}</b>. C’est une entropie croisée binaire pour « chosen est meilleur que rejected ».
+wcrrr5
+σ(β·logits) = {0} (the model’s “probability” that chosen is better) &nbsp; loss = <b>{1}</b>
+σ(β·logits) = {0} (la « probabilité », selon le modèle, que chosen soit meilleur) &nbsp; perte = <b>{1}</b>
+1y285om
+log p of the “correct token” at each position
+log p du « bon token » à chaque position
+10211j7
+sum over the reply only -> sequence log p
+somme sur la réponse seulement -> log p de la séquence
+13mot72
+first half chosen, second half rejected
+première moitié chosen, seconde moitié rejected
+12gj8xc
+train_dpo.py (excerpt)
+train_dpo.py (extrait)
+1cigf90
+reference model = the frozen SFT model
+modèle de référence = le modèle SFT gelé
+1b5g41f
+beta defaults to 0.15
+beta vaut 0.15 par défaut
+u44t3a
+DPO can only learn from ready-made preference data. <b>Online reinforcement learning</b> lets the model answer by itself: sample several answers per question → score them automatically with a <b>reward model / rules / environment</b> (no humans needed, hence “AI Feedback”) → encourage high-scoring answers and suppress low-scoring ones. MiniMind unifies all PO algorithms into three components: <b>a policy term Φ(r<sub>t</sub>, A<sub>t</sub>)</b>, <b>an advantage A<sub>t</sub></b> and <b>a KL regularizer</b>. PPO, GRPO and CISPO are just different designs of these three.
+DPO ne peut apprendre qu’à partir de données de préférence toutes faites. L’<b>apprentissage par renforcement en ligne</b> laisse le modèle répondre lui-même : échantillonner plusieurs réponses par question → les noter automatiquement avec un <b>modèle de récompense / des règles / un environnement</b> (sans humains, d’où « AI Feedback ») → encourager les réponses bien notées et décourager les autres. MiniMind unifie tous les algorithmes PO en trois composants : <b>un terme de politique Φ(r<sub>t</sub>, A<sub>t</sub>)</b>, <b>un avantage A<sub>t</sub></b> et <b>une régularisation KL</b>. PPO, GRPO et CISPO ne sont que des variantes de ces trois éléments.
+zc8q81
+<think>Photosynthesis involves light energy, carbon dioxide and water… (about 120 chars)</think> Photosynthesis is the process by which green plants use light energy to turn carbon dioxide and water into organic matter, releasing oxygen.
+<think>La photosynthèse fait intervenir l’énergie lumineuse, le dioxyde de carbone et l’eau… (environ 120 caractères)</think> La photosynthèse est le processus par lequel les plantes vertes utilisent l’énergie lumineuse pour transformer le dioxyde de carbone et l’eau en matière organique, en libérant de l’oxygène.
+19j8vmx
+Photosynthesis is photosynthesis.
+La photosynthèse, c’est la photosynthèse.
+qx97xr
+Photosynthesis is the process by which plants use light energy in their chloroplasts to make glucose and release oxygen; it is the main source of energy on Earth.
+La photosynthèse est le processus par lequel les plantes utilisent l’énergie lumineuse dans leurs chloroplastes pour fabriquer du glucose et libérer de l’oxygène ; c’est la principale source d’énergie sur Terre.
+1yo4oak
+<think>(420 chars of thinking, going round in circles)</think> Photosynthesis is how plants turn light energy into chemical energy.
+<think>(420 caractères de réflexion qui tourne en rond)</think> La photosynthèse, c’est la façon dont les plantes transforment l’énergie lumineuse en énergie chimique.
+193gat3
+Plants need sunlight, plants need sunlight, plants need sunlight, so they grow.
+Les plantes ont besoin de soleil, les plantes ont besoin de soleil, les plantes ont besoin de soleil, donc elles poussent.
+1adpoli
+<think>Give the definition first, then the inputs and outputs.</think> Photosynthesis: plants use light energy to turn CO₂ and water into sugar and oxygen.
+<think>D’abord la définition, puis les réactifs et les produits.</think> La photosynthèse : les plantes utilisent l’énergie lumineuse pour transformer le CO₂ et l’eau en sucre et en oxygène.
+1bypinh
+Photosynthesis is the process by which plants use light energy
+La photosynthèse est le processus par lequel les plantes
+49vod7
+Take a question, with thinking on or off
+Prendre une question, avec ou sans réflexion
+p7teum
+RLAIF data (<code>rlaif.jsonl</code>) has questions but no answers. <code>RLAIFDataset</code> turns on <code>open_thinking</code> with probability <code>thinking_ratio = 0.5</code>, so a batch contains both “think first” and “answer directly” samples.
+Les données RLAIF (<code>rlaif.jsonl</code>) contiennent des questions mais pas de réponses. <code>RLAIFDataset</code> active <code>open_thinking</code> avec une probabilité <code>thinking_ratio = 0.5</code> : un batch contient donc des exemples « réfléchir d’abord » et « répondre directement ».
+1pf2zg3
+The current policy samples 6 answers at temperature = 0.8. On-policy: the data must come from the <b>current</b> model, so it must be regenerated at every step.
+La politique actuelle échantillonne 6 réponses à temperature = 0.8. On-policy : les données doivent venir du modèle <b>actuel</b>, il faut donc les régénérer à chaque étape.
+1fiarsx
+Scoring: rules + reward model
+Notation : règles + modèle de récompense
+3ekhq0
+<code>calculate_rewards</code> adds up several signals: a length score ±0.5, a thinking-length score (+1.0 for 20–300 chars, −0.5 otherwise), a <code>&lt;/think&gt;</code> closure score ±0.25, a repetition penalty, plus the continuous score from InternLM2-1.8B-Reward. On hard problems a small model’s binary rewards are almost all 0; <b>a continuous reward-model score can tell “very bad” from “not so bad”</b>, giving a dense learning signal.
+<code>calculate_rewards</code> additionne plusieurs signaux : un score de longueur ±0,5, un score de longueur de réflexion (+1,0 entre 20 et 300 caractères, −0,5 sinon), un score de fermeture de <code>&lt;/think&gt;</code> ±0,25, une pénalité de répétition, plus le score continu d’InternLM2-1.8B-Reward. Sur des problèmes difficiles, les récompenses binaires d’un petit modèle valent presque toujours 0 ; <b>un score continu de modèle de récompense distingue « très mauvais » de « pas si mauvais »</b> et fournit un signal d’apprentissage dense.
+1r4tdlo
+GRPO: group-normalized advantages
+GRPO : avantages normalisés par groupe
+1g3101c
+Probability ratio r_t = π_θ / π_old
+Ratio de probabilité r_t = π_θ / π_old
+bnotb1
+Each token adds β·KL, with the KL estimated by k3: e<sup>x</sup> − x − 1 (x = log π<sub>ref</sub> − log π<sub>θ</sub>), always non-negative and low-variance. Averaging over the reply length and then over the batch gives policy_loss. Note this loss is not “lower is better”: judge training by the reward curve and the actual generation quality.
+Chaque token ajoute β·KL, la KL étant estimée par k3 : e<sup>x</sup> − x − 1 (x = log π<sub>ref</sub> − log π<sub>θ</sub>), toujours positive et de faible variance. La moyenne sur la longueur de réponse puis sur le batch donne policy_loss. Attention : cette perte n’obéit pas à « plus bas, c’est mieux » ; jugez l’entraînement sur la courbe de récompense et la qualité réelle des générations.
+1puhdja
+A GRPO / CISPO update for one group of answers
+Une mise à jour GRPO / CISPO pour un groupe de réponses
+vhhjkf
+train_grpo.py / train_ppo.py (excerpt from MiniMind source)
+train_grpo.py / train_ppo.py (extrait du code source de MiniMind)
+1t7gukf
+Please explain what photosynthesis is.
+Peux-tu expliquer ce qu’est la photosynthèse ?
+16oq2j3
+Answer
+Réponse
+5edflq
+Reward r
+Récompense r
+3hvv7f
+Advantage A
+Avantage A
+mmmbhm
+Some tokens from answer ③
+Quelques tokens de la réponse ③
+1l40z52
+weight on ∇log π (A>0)
+poids sur ∇log π (A>0)
+14s9cqm
+Comparing the three algorithms
+Comparaison des trois algorithmes
+1a0vr23
+<span style="color:#d9822b">━ PPO/GRPO</span>: once r exceeds 1+ε the gradient drops to zero. <span style="color:#2f6fd1">╍ CISPO</span>: the weight is only capped; the gradient remains. (For A<0, PPO zeroes r<1−ε likewise.)
+<span style="color:#d9822b">━ PPO/GRPO</span> : dès que r dépasse 1+ε, le gradient tombe à zéro. <span style="color:#2f6fd1">╍ CISPO</span> : le poids est seulement plafonné ; le gradient demeure. (Pour A<0, PPO annule de même r<1−ε.)
+156xg2a
+Group normalization
+Normalisation par groupe
+1096m6v
+Extra network
+Réseau supplémentaire
+cvreo5
+Critic (value head)
+Critic (value head)
+s6w75r
+None
+Aucun
+1agv1gn
+Policy term
+Terme de politique
+1s4199g
+MiniMind script
+Script MiniMind
+uj0vfr
+MiniMind’s experimental observation: PPO’s actor depends on the advantages from the critic, while the critic itself is still converging, so they drag each other down — reward rises slowly, and memory use is 1.5–2× higher. GRPO, with a single network, is more stable, and the reward climbs steadily to about 4.
+Observation expérimentale de MiniMind : l’actor de PPO dépend des avantages fournis par le critic, lequel converge lui-même progressivement ; les deux se freinent mutuellement — la récompense monte lentement, et la mémoire utilisée est 1,5 à 2× plus grande. GRPO, avec un seul réseau, est plus stable, et la récompense grimpe régulièrement jusqu’à environ 4.
+gwa8r6
+How does PPO compute GAE?
+Comment PPO calcule-t-il la GAE ?
+fdf4xf
+PPO puts the reward only on the <b>last token</b>, and the critic estimates a value V<sub>t</sub> for every position. Working backwards, compute the TD error δ<sub>t</sub> = r<sub>t</sub> + γV<sub>t+1</sub> − V<sub>t</sub>, then weight exponentially with λ: A<sub>t</sub> = δ<sub>t</sub> + γλA<sub>t+1</sub>. Every token thus gets an estimate of “how much I contributed to the final result”; GRPO simply gives every token the same advantage of the whole answer.
+PPO ne place la récompense que sur le <b>dernier token</b>, et le critic estime une valeur V<sub>t</sub> pour chaque position. En remontant depuis la fin, on calcule l’erreur TD δ<sub>t</sub> = r<sub>t</sub> + γV<sub>t+1</sub> − V<sub>t</sub>, puis on pondère exponentiellement avec λ : A<sub>t</sub> = δ<sub>t</sub> + γλA<sub>t+1</sub>. Chaque token reçoit ainsi une estimation de « ma contribution au résultat final » ; GRPO donne simplement à chaque token le même avantage, celui de toute la réponse.
+5k0agq
+Rollout: sample G = {0} answers for the same question
+Rollout : échantillonner G = {0} réponses à la même question
+1hziool
+Group mean μ = {0}, standard deviation σ = {1}. Advantage A = (r − μ)/(σ + 1e-4): answers better than the group average get positive values (encouraged), worse ones negative (suppressed). <b>Using the group mean as the baseline removes PPO’s critic network</b>. If all 6 answers score almost the same (a degenerate group), the advantages are all near 0 and the group teaches nothing.
+Moyenne du groupe μ = {0}, écart-type σ = {1}. Avantage A = (r − μ)/(σ + 1e-4) : les réponses meilleures que la moyenne du groupe ont une valeur positive (encouragées), les moins bonnes une valeur négative (découragées). <b>Prendre la moyenne du groupe comme référence supprime le réseau critic de PPO</b>. Si les 6 réponses obtiennent presque le même score (groupe dégénéré), les avantages sont tous proches de 0 et ce groupe n’apprend rien.
+105ntan
+Each batch of generated data is usually used for several parameter updates, so the updated model π<sub>θ</sub> is no longer the sampling model π<sub>old</sub>; the probability ratio corrects for this via importance sampling. Below are r<sub>t</sub> values for a few tokens of answer ③ (A = +{0}).
+Chaque lot de données générées sert en général à plusieurs mises à jour des paramètres ; le modèle mis à jour π<sub>θ</sub> n’est donc plus le modèle d’échantillonnage π<sub>old</sub>, et le ratio de probabilité corrige cela par échantillonnage d’importance. Voici les r<sub>t</sub> de quelques tokens de la réponse ③ (A = +{0}).
+qq96xv
+PPO / GRPO: clip to [1−ε, 1+ε], ε = {0}
+PPO / GRPO : écrêtage à [1−ε, 1+ε], ε = {0}
+r64rvt
+With A > 0, min(r·A, clip(r)·A) becomes constant once r > 1.2 → <b>zero gradient</b> (grey tokens). This prevents a single update from going too far, but at a cost: tokens with large r are often exactly the key tokens the model “just learned” (like a pivotal connective), and they get kicked out of training.
+Avec A > 0, min(r·A, clip(r)·A) devient constant dès que r > 1,2 → <b>gradient nul</b> (tokens grisés). Cela évite qu’une seule mise à jour aille trop loin, mais avec un coût : les tokens à grand r sont souvent justement les tokens clés que le modèle « vient d’apprendre » (comme un connecteur décisif), et ils sont exclus de l’entraînement.
+18f70n1
+PPO-clip: {0} / {1} tokens get no gradient
+PPO-clip : {0} / {1} tokens sans gradient
+11mxw88
+CISPO: clip only the weight, keep every gradient
+CISPO : n’écrêter que le poids, garder tous les gradients
+prgzbl
+CISPO rewrites the policy term as <code>sg(min(r, ε_high)) · A · log π<sub>θ</sub></code>: r becomes just a <b>capped weight that carries no gradient</b>, and the gradient always flows through log π. MiniMind’s default ε_high = {0}, so only the token with r = 6.3 has its weight capped at 5.0, and <b>every token keeps its gradient</b>. CISPO is the default <code>loss_type</code> in <code>train_grpo.py</code>.
+CISPO réécrit le terme de politique en <code>sg(min(r, ε_high)) · A · log π<sub>θ</sub></code> : r devient un simple <b>poids plafonné qui ne transmet pas de gradient</b>, et le gradient passe toujours par log π. Par défaut dans MiniMind ε_high = {0}, donc seul le token avec r = 6,3 voit son poids plafonné à 5,0, et <b>chaque token conserve son gradient</b>. CISPO est le <code>loss_type</code> par défaut de <code>train_grpo.py</code>.
+1o6yn9w
+CISPO: {0} / {1} tokens all have gradients (weight cap {2})
+CISPO : {0} / {1} tokens ont tous un gradient (poids plafonné à {2})
+vsxe2z
+KL regularization: don’t stray too far from the reference model (β = {0})
+Régularisation KL : ne pas trop s’éloigner du modèle de référence (β = {0})
+wgglfz
+---------------- Rewards: rules + reward model (train_grpo.py: calculate_rewards) ----------------
+---------------- Récompenses : règles + modèle de récompense (train_grpo.py : calculate_rewards) ----------------
+13rml96
+length score
+score de longueur
+1xoyv0m
+thinking-length score
+score de longueur de réflexion
+1na1rd
+tag-closure score
+score de fermeture des balises
+1kgjzpk
+repetition penalty (≤0.5)
+pénalité de répétition (≤0,5)
+1toxml9
+---------------- GRPO: group-normalized advantages, no critic needed ----------------
+---------------- GRPO : avantages normalisés par groupe, pas besoin de critic ----------------
+19g29xq
+---------------- Policy loss ----------------
+---------------- Perte de politique ----------------
+1mz38j7
+k3 estimator, always ≥ 0
+estimateur k3, toujours ≥ 0
+14xy9it
+clip only the “weight”
+n’écrêter que le « poids »
+1bhbg4g
+---------------- PPO: critic + GAE (train_ppo.py) ----------------
+---------------- PPO : critic + GAE (train_ppo.py) ----------------
+1wocxw1
+reward only on the last token
+récompense uniquement sur le dernier token
+1afxzne
+TD error
+erreur TD

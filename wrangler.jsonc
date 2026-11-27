@@ -1,0 +1,10 @@
+{
+  // 纯静态站点：Cloudflare Workers Static Assets，无需编写 Worker 脚本
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-llm",
+  "compatibility_date": "2025-11-01",
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "single-page-application"
+  }
+}

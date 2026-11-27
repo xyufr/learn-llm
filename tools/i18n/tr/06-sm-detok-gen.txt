@@ -1,0 +1,306 @@
+1a77ejx
+SoftMax & Sampling
+SoftMax et échantillonnage
+g4c6ny
+Logits are arbitrary real numbers; SoftMax turns them into a valid <b>probability distribution</b>: all non-negative, summing to 1, with their order preserved. With probabilities we can pick the next token — always the most likely one (greedy), or by <b>random sampling</b>, with temperature and top-p controlling “creativity”.
+Les logits sont des réels quelconques ; SoftMax les transforme en une véritable <b>distribution de probabilité</b> : toutes positives, de somme 1, en conservant leur ordre. Avec des probabilités, on peut choisir le token suivant — toujours le plus probable (glouton), ou par <b>échantillonnage aléatoire</b>, la température et le top-p réglant la « créativité ».
+j42bjn
+Input logits
+Logits d’entrée
+1jxa8yc
+The scores from the previous chapter (only the top 8 words are drawn). Some are positive and some negative — they can’t be used as probabilities directly.
+Les scores du chapitre précédent (seuls les 8 meilleurs mots sont dessinés). Certains sont positifs, d’autres négatifs — impossible de les utiliser directement comme probabilités.
+18f1hjq
+T < 1 widens the gaps (a “sharper”, more conservative distribution); T > 1 narrows them (a “flatter”, more random distribution).
+T < 1 creuse les écarts (distribution plus « pointue », plus prudente) ; T > 1 les réduit (distribution plus « plate », plus aléatoire).
+1ezhxi9
+② Subtract the maximum
+② Soustraction du maximum
+jdkbb7
+③ Exponentiate
+③ Exponentielle
+1587ys
+The exponential maps every number to a positive one and <b>widens the gaps</b>: a difference of 1 in score means a factor of e ≈ 2.7 in probability.
+L’exponentielle rend tous les nombres positifs et <b>creuse les écarts</b> : 1 point d’écart de score donne un facteur e ≈ 2,7 en probabilité.
+99voq8
+④ Sum
+④ Somme
+1nnp9j6
+⑤ Divide by the sum → probabilities
+⑤ Division par la somme → probabilités
+j7ur6r
+How SoftMax is computed
+Comment se calcule SoftMax
+18pgrn2
+softmax written out + excerpt from MiniMind generate()
+softmax détaillé + extrait de generate() de MiniMind
+2c52er
+Try it: temperature, top-p and sampling
+Essayez : température, top-p et échantillonnage
+1y4ni5l
+Drag the sliders to see how the distribution changes, then click “Sample” a few times. As the temperature approaches 0 this becomes <b>greedy decoding</b> (always the top word); at high temperature, rare words get a chance too. Defaults in MiniMind’s <code>generate()</code>: temperature = 0.85, top_k = 50, top_p = 0.85, repetition_penalty = 1.0.
+Faites glisser les curseurs pour voir la distribution changer, puis cliquez plusieurs fois sur « Échantillonner ». Quand la température tend vers 0, on obtient le <b>décodage glouton</b> (toujours le premier mot) ; à haute température, les mots rares ont aussi leur chance. Valeurs par défaut de <code>generate()</code> dans MiniMind : temperature = 0.85, top_k = 50, top_p = 0.85, repetition_penalty = 1.0.
+19mviwi
+Temperature T
+Température T
+grr4wt
+🎲 Sample
+🎲 Échantillonner
+9mbwb2
+Clear
+Effacer
+1mxcaen
+Common decoding strategies
+Stratégies de décodage courantes
+1fok17a
+Greedy
+Glouton (greedy)
+ganccq
+<code>argmax(probs)</code>: deterministic and reproducible, but prone to getting stuck in repetition loops.
+<code>argmax(probs)</code> : déterministe et reproductible, mais sujet aux boucles de répétition.
+1ybuiuk
+Sample only among the k most likely words, with k fixed.
+Échantillonner uniquement parmi les k mots les plus probables, k étant fixe.
+7c4b0r
+Top-p (nucleus)
+Top-p (nucleus)
+1v5tjuh
+Sample only from the smallest set whose cumulative probability reaches p. The number of candidates adapts to the distribution: one or two when the model is confident, more when it is unsure.
+Échantillonner uniquement dans le plus petit ensemble dont la probabilité cumulée atteint p. Le nombre de candidats s’adapte : un ou deux quand le modèle est sûr de lui, davantage quand il hésite.
+10t88ns
+Repetition penalty
+Pénalité de répétition
+1xzav2l
+Discount the logits of tokens that have already appeared to reduce parroting.
+Réduire les logits des tokens déjà apparus pour limiter les répétitions.
+dguh5s
+No sampling happens during training: the cross-entropy loss is −log p(the correct next word). SoftMax and cross-entropy are usually fused into one numerically stable operator, <code>F.cross_entropy(logits, labels)</code>.
+On n’échantillonne pas à l’entraînement : la perte d’entropie croisée vaut −log p(le bon mot suivant). SoftMax et entropie croisée sont généralement fusionnés en un seul opérateur numériquement stable, <code>F.cross_entropy(logits, labels)</code>.
+hm0ug8
+① Divide by temperature T = {0}
+① Division par la température T = {0}
+1dco236
+Subtract the maximum {0} from every value: the largest becomes 0 and the rest are negative. Mathematically the result is unchanged (numerator and denominator are multiplied by the same constant), but it prevents exp from overflowing — e¹⁰⁰⁰ is infinity in floating point.
+On soustrait le maximum {0} de chaque valeur : la plus grande devient 0 et les autres négatives. Mathématiquement le résultat est inchangé (numérateur et dénominateur sont multipliés par la même constante), mais cela empêche exp de déborder — e¹⁰⁰⁰ vaut l’infini en virgule flottante.
+3nlqn2
+Divide each term by {0} to get a probability distribution that sums to 1. The probability of “{1}” is <b>{2}%</b>.
+On divise chaque terme par {0} pour obtenir une distribution de probabilité de somme 1. La probabilité de « {1} » est de <b>{2} %</b>.
+y2j0xz
+<b>{0}</b> candidates kept (those cut by top-p are greyed out) · entropy {1} bits · original max probability {2}%
+<b>{0}</b> candidats conservés (ceux coupés par le top-p sont grisés) · entropie {1} bits · probabilité max d’origine {2} %
+n9l4pd
+① temperature scaling
+① mise à l’échelle par la température
+t53sro
+② subtract the max (numerical stability)
+② soustraire le max (stabilité numérique)
+xvqvto
+③ exponentiate
+③ exponentielle
+ddx92k
+④ normalize  => this is softmax
+④ normaliser  => c’est le softmax
+1ls01zd
+⑤ top-p: keep only the smallest set whose cumulative probability reaches top_p
+⑤ top-p : ne garder que le plus petit ensemble dont la probabilité cumulée atteint top_p
+1kj0oec
+⑥ sample according to the probabilities
+⑥ échantillonner selon les probabilités
+1jyt1cl
+map back to vocabulary ids
+revenir aux ids du vocabulaire
+lnpg9q
+---- the real implementation in MiniMind generate() (excerpt) ----
+---- l’implémentation réelle dans generate() de MiniMind (extrait) ----
+19y7vo8
+discount tokens that have already appeared
+pénaliser les tokens déjà apparus
+g1vn6h
+DeTokenizer
+DeTokenizer
+utg8xt
+Sampling produces an integer id. The DeTokenizer does the reverse of the tokenizer: <b>id → the token’s bytes → concatenate → decode as UTF-8 text</b>. It sounds simple, but because tokens are cut at the byte level, one Chinese character can be split across two tokens, which needs special care when streaming. The example below uses MiniMind’s real vocabulary: “一” and “场” are each a complete token, but none of the four characters “饕餮盛宴” has a complete token in the 6400-word vocabulary — each character’s 3 bytes are split across two tokens.
+L’échantillonnage produit un id entier. Le DeTokenizer fait l’inverse du tokenizer : <b>id → octets du token → concaténation → décodage du texte en UTF-8</b>. Cela paraît simple, mais comme les tokens sont découpés au niveau des octets, un caractère chinois peut être réparti sur deux tokens, ce qui demande des précautions en streaming. L’exemple ci-dessous utilise le vrai vocabulaire de MiniMind : « 一 » et « 场 » sont chacun un token complet, mais aucun des quatre caractères « 饕餮盛宴 » n’a de token complet dans le vocabulaire de 6400 mots — les 3 octets de chaque caractère sont répartis sur deux tokens.
+16bn4ft
+The id sequence output by the model
+La séquence d’ids produite par le modèle
+rt2feo
+① Lookup: id → token
+① Lecture : id → token
+15f43w
+, 
+, 
+kt5a85
+② Expand to bytes and concatenate
+② Développer en octets et concaténer
+1dvtbm2
+Every token is really a byte string (the <code>Ġ</code> in English text is just how the space byte 0x20 is displayed). Joining them end to end gives one byte stream.
+Chaque token est en réalité une chaîne d’octets (le <code>Ġ</code> des textes anglais n’est que l’affichage de l’octet espace 0x20). En les mettant bout à bout, on obtient un flux d’octets.
+9w3rqe
+③ Decode as UTF-8
+③ Décodage UTF-8
+fbxvy5
+UTF-8 is variable-length: 0x00–0x7F are single-byte ASCII; a byte starting with 1110xxxx (0xE0–0xEF) means “I and the next 2 bytes form one character”. In the concatenated stream the split bytes come back together, so “饕餮盛宴” decodes correctly.
+L’UTF-8 est à longueur variable : 0x00–0x7F sont les octets ASCII simples ; un octet commençant par 1110xxxx (0xE0–0xEF) signifie « moi et les 2 octets suivants formons un caractère ». Dans le flux concaténé, les octets séparés se retrouvent, et « 饕餮盛宴 » est décodé correctement.
+17nuxzd
+id → text
+id → texte
+1xszgtd
+detokenize.py (illustrative)
+detokenize.py (illustratif)
+1rscc3o
+The streaming pitfall
+Le piège du streaming
+bydmml
+In a chat UI text “pops out” one token at a time. If each token is decoded on its own as soon as it arrives, a split Chinese character turns into the garbage character <code>�</code>. The right approach is to buffer incomplete bytes first.
+Dans une interface de chat, le texte « apparaît » token par token. Si chaque token est décodé seul dès son arrivée, un caractère chinois coupé devient le caractère illisible <code>�</code>. La bonne méthode consiste à mettre d’abord les octets incomplets en tampon.
+hbax8x
+A complete token — both methods output it correctly.
+Un token complet — les deux méthodes l’affichent correctement.
+t8dt0a
+(empty)
+(vide)
+8hx2u0
+Token-by-token decoding: naive vs buffered
+Décodage token par token : naïf vs avec tampon
+1hhhnq4
+Current token
+Token courant
+1o67i8s
+✗ Decode each token
+✗ Décoder chaque token
+tcy0xf
+Buffer buf
+Tampon buf
+ynqj06
+✓ Buffered output
+✓ Sortie avec tampon
+1sznkbs
+Also, <code>skip_special_tokens=True</code> drops special tokens like <code>&lt;|im_start|&gt;</code> and <code>&lt;|im_end|&gt;</code> during decoding — they only mark structure and shouldn’t be shown to users. MiniMind’s OpenAI-compatible server also splits the content inside <code>&lt;think&gt;…&lt;/think&gt;</code> into a separate <code>reasoning_content</code> field.
+Par ailleurs, <code>skip_special_tokens=True</code> supprime au décodage les tokens spéciaux comme <code>&lt;|im_start|&gt;</code> et <code>&lt;|im_end|&gt;</code> — ils ne servent qu’à marquer la structure et ne doivent pas être montrés à l’utilisateur. Le serveur compatible OpenAI de MiniMind place aussi le contenu de <code>&lt;think&gt;…&lt;/think&gt;</code> dans un champ séparé <code>reasoning_content</code>.
+1mksskk
+The ids sampled one after another during generation: <code>[{0}]</code> (real MiniMind ids).
+Les ids échantillonnés successivement pendant la génération : <code>[{0}]</code> (vrais ids MiniMind).
+eeusvl
+Reverse vocabulary lookup. Note that tokens {0} are not complete characters but loose bytes (shown in hex): these characters were never merged into complete tokens, so each one’s 3 UTF-8 bytes are split across two tokens (2 + 1). The smaller the vocabulary, the more common this is.
+Lecture inverse du vocabulaire. Notez que les tokens {0} ne sont pas des caractères complets mais des octets isolés (affichés en hexadécimal) : ces caractères n’ont jamais été fusionnés en tokens complets, donc leurs 3 octets UTF-8 sont répartis sur deux tokens (2 + 1). Plus le vocabulaire est petit, plus c’est fréquent.
+1370481
+Received token {0}: {1}
+Token {0} reçu : {1}
+1n6jqyk
+Bytes {0} are only part of a Chinese character. Naive decoding can only output <b>�</b>; the buffered approach fails to decode, stores the bytes and outputs nothing yet.
+Les octets {0} ne sont qu’une partie d’un caractère chinois. Le décodage naïf ne peut produire que <b>�</b> ; la méthode avec tampon échoue à décoder, conserve les octets et n’affiche rien pour l’instant.
+3coyl8
+Bytes {0} arrive; the buffered bytes now form the complete “{1}”, which is output in one go. The naive approach adds yet another �.
+Les octets {0} arrivent ; les octets en tampon forment maintenant le caractère complet « {1} », affiché d’un coup. La méthode naïve ajoute encore un �.
+9oyfru
+① id -> byte chunk, ② concatenate
+① id -> morceau d’octets, ② concaténer
+1hjjpqv
+③ decode the whole thing as UTF-8
+③ décoder le tout en UTF-8
+16tlu8w
+Streaming: buffer incomplete UTF-8 bytes until they can be decoded
+Streaming : mettre en tampon les octets UTF-8 incomplets jusqu’à pouvoir les décoder
+1os412m
+output once it decodes completely
+afficher dès que le décodage est complet
+gn7fnk
+half a character — wait for the next token
+un demi-caractère — attendre le token suivant
+vni9lp
+in practice, with transformers:
+en pratique, avec transformers :
+1r20dv7
+Autoregressive Generation & KV Cache
+Génération autorégressive et cache KV
+1xe92u2
+Generation
+Génération
+1ba8xy1
+Putting it together
+Synthèse
+10xm44b
+The <b>hello + world</b> at the top of the figure means: each newly generated token is <b>appended</b> to the input and fed back into the model to predict the next one, looping until the end token <code>&lt;|im_end|&gt;</code> or the maximum length. This is <b>autoregressive</b> generation. To avoid recomputing past tokens, inference caches each layer’s attention K and V — the <b>KV cache</b>.
+Le <b>hello + world</b> en haut de la figure signifie : chaque nouveau token généré est <b>ajouté</b> à l’entrée et renvoyé au modèle pour prédire le suivant, en boucle jusqu’au token de fin <code>&lt;|im_end|&gt;</code> ou à la longueur maximale. C’est la génération <b>autorégressive</b>. Pour éviter de recalculer les tokens passés, l’inférence met en cache les K et V de l’attention de chaque couche — le <b>cache KV</b>.
+s3g36d
+Input prompt
+Prompt d’entrée
+1lw18f1
+The prompt after the chat template (simplified here to 3 tokens).
+Le prompt après application du modèle de conversation (simplifié ici à 3 tokens).
+1094sh6
+Prefill: process the whole prompt at once
+Prefill : traiter tout le prompt d’un coup
+1sbw4e2
+The first forward pass sends all 3 tokens through the model in parallel (GPUs are good at this), while storing every layer’s K and V for every position in the cache. The prediction at the last position is <code>Ġlanguage</code>.
+La première passe avant envoie les 3 tokens en parallèle dans le modèle (les GPU excellent à cela), tout en stockant dans le cache les K et V de chaque couche pour chaque position. La prédiction à la dernière position est <code>Ġlanguage</code>.
+dyh3q4
+Decode step 1: feed only the new token
+Décodage, étape 1 : n’envoyer que le nouveau token
+1qa1mwj
+The new token <code>Ġlanguage</code>’s Q must attend to <b>all previous</b> K/V, but those are already in the cache, so only this 1 new token’s K/V must be computed and appended (red outline).
+La Q du nouveau token <code>Ġlanguage</code> doit faire attention à <b>tous les K/V précédents</b>, mais ceux-ci sont déjà dans le cache : il suffit de calculer et d’ajouter les K/V de ce seul nouveau token (contour rouge).
+1b10t6a
+Decode step 2
+Décodage, étape 2
+13wyrsz
+Again only 1 token is fed in. The model predicts <code>&lt;|im_end|&gt;</code>.
+Là encore, un seul token est fourni. Le modèle prédit <code>&lt;|im_end|&gt;</code>.
+1twwj7g
+End token reached — stop
+Token de fin atteint — arrêt
+jmcqet
+The autoregressive generation loop (with KV cache)
+La boucle de génération autorégressive (avec cache KV)
+ceaeri
+MiniMindForCausalLM.generate (excerpt from MiniMind source)
+MiniMindForCausalLM.generate (extrait du code source de MiniMind)
+etxovm
+Sequence input_ids
+Séquence input_ids
+1ecjzwl
+each cell = K or V of one layer at one position
+chaque case = K ou V d’une couche à une position
+1q49i6
+Training vs inference
+Entraînement vs inférence
+bh6ctk
+Training: parallel (teacher forcing)
+Entraînement : en parallèle (teacher forcing)
+y8328s
+The whole text goes in at once; thanks to the causal mask, all T positions learn “predict the next word” simultaneously, giving T losses in one forward pass. No loop and no KV cache needed.
+Tout le texte est fourni d’un coup ; grâce au masque causal, les T positions apprennent simultanément à « prédire le mot suivant », ce qui donne T pertes en une seule passe avant. Ni boucle ni cache KV nécessaires.
+d7trgl
+Inference: sequential
+Inférence : séquentielle
+hjnjyl
+Each token depends on the previous token’s sampled result, so generation can only go one step at a time. Prefill is compute-bound; decode is mostly memory-bandwidth-bound (every step must read all the weights and the cache).
+Chaque token dépend du résultat échantillonné du précédent : la génération ne peut avancer que pas à pas. Le prefill est limité par le calcul ; le décodage surtout par la bande passante mémoire (chaque étape doit relire tous les poids et le cache).
+1ve2gdp
+The whole pipeline, recapped
+Récapitulatif de tout le pipeline
+rtpp8t
+Congratulations — you’ve walked through a complete forward pass of a large language model! Want to train one yourself? Head to the <a href="https://github.com/jingyaogong/minimind" target="_blank" rel="noopener">MiniMind</a> repository and follow its pretraining → SFT → preference-optimization pipeline to train a small chat model from scratch on a personal GPU in a few hours. To understand every line of the original Transformer more deeply, read <a href="https://nlp.seas.harvard.edu/annotated-transformer/" target="_blank" rel="noopener">The Annotated Transformer</a>.
+Félicitations — vous avez parcouru une passe avant complète d’un grand modèle de langage ! Envie d’en entraîner un vous-même ? Rendez-vous sur le dépôt <a href="https://github.com/jingyaogong/minimind" target="_blank" rel="noopener">MiniMind</a> et suivez son pipeline pré-entraînement → SFT → optimisation des préférences pour entraîner de zéro un petit modèle conversationnel sur un GPU personnel en quelques heures. Pour comprendre plus en profondeur chaque ligne du Transformer original, lisez <a href="https://nlp.seas.harvard.edu/annotated-transformer/" target="_blank" rel="noopener">The Annotated Transformer</a>.
+1uy7btp
+Layer {0} · {1}
+Couche {0} · {1}
+1l6lsuq
+This step feeds <b>{0}</b> token(s)
+Cette étape fournit <b>{0}</b> token(s)
+1djq7zo
+Tokens computed so far: <b>{0}</b> ({1} without a cache)
+Tokens calculés jusqu’ici : <b>{0}</b> ({1} sans cache)
+s9gfaq
+Generation is done. After removing special tokens, the DeTokenizer outputs “I love large language models”. The KV cache makes each decode step’s compute independent of sequence length (attention itself still reads the whole cache), at the cost of memory: each token caches 2 × layers × KV heads × head_dim numbers — 2×8×4×96 = 6144 for minimind-3 (about 12KB in bf16). This is exactly why GQA reduces the number of KV heads.
+La génération est terminée. Après suppression des tokens spéciaux, le DeTokenizer produit « I love large language models ». Le cache KV rend le calcul de chaque étape de décodage indépendant de la longueur de séquence (l’attention lit quand même tout le cache), au prix de la mémoire : chaque token met en cache 2 × couches × têtes KV × head_dim nombres — 2×8×4×96 = 6144 pour minimind-3 (environ 12 Ko en bf16). C’est exactement pour cela que la GQA réduit le nombre de têtes KV.
+1ub7wnk
+repetition_penalty / top_k / top_p (chapter 06)
+repetition_penalty / top_k / top_p (chapitre 06)
+1xn997f
+stop once <|im_end|> (id 2) is generated
+s’arrêter dès que <|im_end|> (id 2) est généré
+13lh6ys
+in each layer’s attention (see chapter 03.1): append the new token’s K/V to the end of the cache
+dans l’attention de chaque couche (voir chapitre 03.1) : ajouter les K/V du nouveau token à la fin du cache

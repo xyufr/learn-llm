@@ -1,0 +1,285 @@
+pxdwoq
+The feed-forward network (FFN) holds most of a Transformer’s parameters. <b>Mixture of Experts</b> replaces one FFN with <b>N identical FFNs (experts)</b>, and a <b>Router</b> picks only <b>M</b> of them for each token, combining their outputs with weights. Total parameters grow (more knowledge capacity) while the compute per token stays almost the same. <b>minimind-3-moe</b> defaults to N = 4, M = 1 (top-1 routing) and, like Qwen3-MoE, <b>drops the shared expert</b>: 198M parameters in total, with only about 64M active per token.
+Le réseau feed-forward (FFN) contient l’essentiel des paramètres d’un Transformer. Le <b>mélange d’experts (Mixture of Experts)</b> remplace un FFN par <b>N FFN identiques (les experts)</b>, et un <b>Router</b> n’en choisit que <b>M</b> pour chaque token, en combinant leurs sorties par pondération. Le nombre total de paramètres augmente (plus de capacité de connaissance) tandis que le calcul par token reste presque le même. <b>minimind-3-moe</b> utilise par défaut N = 4, M = 1 (routage top-1) et, comme Qwen3-MoE, <b>supprime l’expert partagé</b> : 198M de paramètres au total, dont seulement environ 64M actifs par token.
+4qf9kw
+Input: 4 tokens
+Entrée : 4 tokens
+1pyrkcu
+MoE works <b>per token</b>: <code>[B, T, D]</code> is first flattened to <code>[N, D]</code>, and each token independently decides which expert to go to.
+Le MoE travaille <b>token par token</b> : <code>[B, T, D]</code> est d’abord aplati en <code>[N, D]</code>, et chaque token choisit indépendamment son expert.
+1566nwx
+Router scores
+Scores du Router
+cysyer
+softmax → expert probabilities
+softmax → probabilités des experts
+1fcru96
+A softmax on each row gives the probability of sending this token to each expert.
+Un softmax sur chaque ligne donne la probabilité d’envoyer ce token à chaque expert.
+1cac237
+Weight normalization
+Normalisation des poids
+11kj6nb
+Top-1 weight: always 1.0 in the forward pass
+Poids top-1 : toujours 1,0 en passe avant
+li79ej
+With only 1 expert selected, the normalized weight is always 1, so the Router would get no gradient. MiniMind uses a <b>straight-through</b> trick: <code>top1 − top1.detach() + 1.0</code> is exactly 1.0 in the forward pass, yet the gradient still flows back into the top-1 probability, so the Router keeps learning.
+Avec un seul expert choisi, le poids normalisé vaut toujours 1, et le Router ne recevrait aucun gradient. MiniMind utilise une astuce <b>straight-through</b> : <code>top1 − top1.detach() + 1.0</code> vaut exactement 1,0 en passe avant, mais le gradient remonte quand même vers la probabilité top-1, et le Router continue d’apprendre.
+1ici9n8
+Dispatch: tokens fly to their chosen experts
+Répartition : les tokens rejoignent leurs experts
+5u5q9v
+Each expert receives the tokens that chose it and processes them together as a small batch. The load is uneven, and an expert that wasn’t chosen sits idle this step.
+Chaque expert reçoit les tokens qui l’ont choisi et les traite ensemble comme un petit batch. La charge est inégale, et un expert non choisi reste inactif à cette étape.
+1sj7a2u
+Experts compute, weighted write-back
+Calcul des experts, réécriture pondérée
+1bdtqmk
+Each expert is a SwiGLU FFN. <code>index_add_</code> accumulates “weight × expert output” back into each token’s position.
+Chaque expert est un FFN SwiGLU. <code>index_add_</code> accumule « poids × sortie de l’expert » à la position de chaque token.
+1pd3o2b
+Load-balancing auxiliary loss
+Perte auxiliaire d’équilibrage de charge
+2era7f
+, 
+, 
+1flre2
+MOEFeedForward (MiniMind source)
+MOEFeedForward (code source de MiniMind)
+1uru6yx
+Routed Experts (no shared expert)
+Experts routés (sans expert partagé)
+14cdk9f
+Output y
+Sortie y
+1pal9ga
+M = 1 (minimind-3-moe default)
+M = 1 (par défaut dans minimind-3-moe)
+pod6k1
+M = 2 (for comparison)
+M = 2 (pour comparaison)
+1knf01d
+Experts activated per token:
+Experts activés par token :
+1cuex2
+Inside one expert: SwiGLU
+À l’intérieur d’un expert : SwiGLU
+x10kc4
+Every expert (and the dense FFN) is a <b>SwiGLU</b>: two parallel projections up to a wider intermediate layer; one goes through SiLU as a “gate” and is multiplied element-wise with the other, then projected back to D dims. MiniMind’s intermediate size is <code>intermediate_size = ⌈768·π / 64⌉ · 64 = 2432</code>, about 3.17 × D, rounded to a multiple of 64 for efficient GPU computation.
+Chaque expert (et le FFN dense) est un <b>SwiGLU</b> : deux projections parallèles vers une couche intermédiaire plus large ; l’une passe par SiLU comme « porte » et est multipliée élément par élément avec l’autre, puis le tout est reprojeté en D dimensions. La taille intermédiaire de MiniMind est <code>intermediate_size = ⌈768·π / 64⌉ · 64 = 2432</code>, soit environ 3,17 × D, arrondie à un multiple de 64 pour un calcul GPU efficace.
+r08ko
+Why a “gate”?
+Pourquoi une « porte » ?
+1gmqffx
+Gating lets the network decide “how much to let through” for each intermediate feature, which is more expressive than a plain ReLU. Empirically SwiGLU performs better at the same parameter count and has become standard in the LLaMA / Qwen families.
+La porte permet au réseau de décider « combien laisser passer » pour chaque caractéristique intermédiaire, ce qui est plus expressif qu’un simple ReLU. Empiriquement, SwiGLU fait mieux à nombre de paramètres égal et est devenu la norme des familles LLaMA / Qwen.
+1gr4ih5
+minimind-3 (dense) has 64M parameters; minimind-3-moe replaces each layer’s FFN with 4 experts of the same size, for 198M in total — but with top-1 routing each token goes through only one expert, so active parameters stay around 64M. That’s “N*Experts Active M*Experts”.
+minimind-3 (dense) compte 64M de paramètres ; minimind-3-moe remplace le FFN de chaque couche par 4 experts de même taille, soit 198M au total — mais avec un routage top-1, chaque token ne passe que par un expert, donc les paramètres actifs restent autour de 64M. C’est « N*Experts Active M*Experts ».
+ys0yk5
+Is MoE always faster?
+Le MoE est-il toujours plus rapide ?
+18aajfd
+Not necessarily. The MiniMind README notes that in native PyTorch tokens must first be bucketed by expert and run separately, so kernel launch and scheduling overhead is high: 4 experts with top-1 is roughly <b>50% slower</b> than a dense model with the same active parameters. Real speedups need fused kernels such as Triton, DeepSpeed-MoE or Megatron.
+Pas forcément. Le README de MiniMind indique qu’en PyTorch natif, les tokens doivent d’abord être regroupés par expert puis traités séparément, d’où un coût élevé de lancement et d’ordonnancement des kernels : 4 experts en top-1 sont environ <b>50 % plus lents</b> qu’un modèle dense ayant les mêmes paramètres actifs. De vrais gains demandent des kernels fusionnés comme Triton, DeepSpeed-MoE ou Megatron.
+fjqdpp
+The Router is just a <code>{0} → {1}</code> linear layer (<code>self.gate</code>): each token gets a score for each expert.
+Le Router n’est qu’une couche linéaire <code>{0} → {1}</code> (<code>self.gate</code>) : chaque token obtient un score pour chaque expert.
+gfwku0
+Top-{0}: each token picks only {1} expert(s)
+Top-{0} : chaque token ne choisit que {1} expert(s)
+16zuvo8
+The “Top M” in the figure: each row keeps the {0} expert(s) with the highest probability; the other experts are <b>not computed at all</b> for that token.
+Le « Top M » de la figure : chaque ligne garde le ou les {0} expert(s) les plus probables ; les autres experts ne sont <b>pas calculés du tout</b> pour ce token.
+z79oqo
+<code>norm_topk_prob=True</code>: the {0} selected probabilities are renormalized to sum to 1, giving the <span class="w-badge">Weight</span> in the figure.
+<code>norm_topk_prob=True</code> : les {0} probabilités sélectionnées sont renormalisées pour sommer à 1, ce qui donne le <span class="w-badge">Weight</span> de la figure.
+1liqeyq
+In this example the tokens per expert are {0}. If the Router always favours a few experts, the others never learn anything. Training adds <code>aux_loss = N · Σ loadᵢ·Pᵢ · 5e-4</code> to encourage an even load; it is added to the total loss (chapter 09, <code>res.loss + res.aux_loss</code>).
+Dans cet exemple, le nombre de tokens par expert est {0}. Si le Router favorise toujours quelques experts, les autres n’apprennent rien. L’entraînement ajoute <code>aux_loss = N · Σ loadᵢ·Pᵢ · 5e-4</code> pour encourager une charge équilibrée ; elle s’ajoute à la perte totale (chapitre 09, <code>res.loss + res.aux_loss</code>).
+a0hbu
+MoE routing: N = {0} experts, each token activates M = {1}
+Routage MoE : N = {0} experts, chaque token en active M = {1}
+1wqkzg5
+Top-{0} weights
+Poids top-{0}
+1t442hg
+one expert = one SwiGLU FFN
+un expert = un FFN SwiGLU
+1m9w0bx
+k=1: forward value is always 1.0, gradient passes straight through
+k=1 : valeur toujours 1,0 en passe avant, gradient transmis directement (straight-through)
+h1xatw
+dispatch by expert
+répartition par expert
+gfk5u1
+tokens that chose expert i
+tokens ayant choisi l’expert i
+1o6f9hv
+keep unselected experts in the computation graph too
+garder aussi les experts non choisis dans le graphe de calcul
+yd7dcc
+RMSNorm
+RMSNorm
+mx1668
+After residual accumulation across K layers, the hidden state’s scale can become large or uneven. Before the output layer, the model applies one final <b>RMSNorm</b> (each Transformer layer also uses it twice internally). It divides each token’s vector by its own <b>root mean square</b>, then multiplies by a learnable scale γ.
+Après l’accumulation résiduelle sur K couches, l’échelle de l’état caché peut devenir grande ou inégale. Avant la couche de sortie, le modèle applique une dernière <b>RMSNorm</b> (chaque couche Transformer l’utilise aussi deux fois en interne). Elle divise le vecteur de chaque token par sa propre <b>moyenne quadratique</b>, puis le multiplie par un facteur d’échelle apprenable γ.
+tfh886
+Input: one token’s vector x
+Entrée : le vecteur x d’un token
+1xwetlw
+① Square each element
+① Mise au carré de chaque élément
+10qpy1p
+Square every dimension: all values become non-negative, and large values get even larger.
+On met chaque dimension au carré : toutes les valeurs deviennent positives, et les grandes valeurs grossissent encore.
+g4pey2
+② Average → mean square
+② Moyenne → moyenne des carrés
+1pvdnw8
+③ Square root → root mean square (RMS)
+③ Racine carrée → moyenne quadratique (RMS)
+14qrtgj
+④ Divide by the RMS
+④ Division par la RMS
+1b63cof
+⑤ Multiply by the learnable γ
+⑤ Multiplication par γ apprenable
+nxf64g
+Finally multiply each dimension by γ (weight). γ starts at 1 and learns during training whether each dimension “should be amplified or shrunk”, giving expressiveness back to the model.
+Enfin, chaque dimension est multipliée par γ (weight). γ part de 1 et apprend pendant l’entraînement si chaque dimension « doit être amplifiée ou réduite », rendant de l’expressivité au modèle.
+1itqa3m
+RMSNorm in five steps
+La RMSNorm en cinq étapes
+1oni3nf
+Compared with LayerNorm
+Comparaison avec LayerNorm
+w7n4l5
+The original Transformer (as implemented in The Annotated Transformer) uses LayerNorm: subtract the mean μ, divide by the standard deviation, then add a bias β. RMSNorm drops the mean subtraction and β and only rescales:
+Le Transformer original (tel qu’implémenté dans The Annotated Transformer) utilise LayerNorm : soustraire la moyenne μ, diviser par l’écart-type, puis ajouter un biais β. La RMSNorm supprime la soustraction de la moyenne et β, et ne fait que remettre à l’échelle :
+1udio49
+<b>Cheaper</b>: one fewer mean and one fewer set of parameters — faster on GPU.
+<b>Moins coûteuse</b> : une moyenne et un jeu de paramètres en moins — plus rapide sur GPU.
+1pndewe
+<b>Just as effective</b>: research found that what makes LayerNorm work is mainly “re-scaling”, not “re-centering”.
+<b>Tout aussi efficace</b> : la recherche a montré que l’efficacité de LayerNorm vient surtout de la « remise à l’échelle », pas du « recentrage ».
+24z6dc
+<b>Computed in float32</b>: <code>x.float()</code> in the code ensures squaring and averaging don’t overflow or lose precision during half-precision training; the result is converted back afterwards.
+<b>Calculée en float32</b> : le <code>x.float()</code> du code garantit que la mise au carré et la moyenne ne débordent pas et ne perdent pas en précision lors d’un entraînement en demi-précision ; le résultat est reconverti ensuite.
+bze5rv
+Each minimind-3 layer has 4 RMSNorms: one before attention and one before the FFN (D dims), plus q_norm and k_norm for QK-Norm (head_dim = 96 dims); add the final one after all layers (the one before Linear in the figure) for 4K + 1 = 33 in total.
+Chaque couche de minimind-3 compte 4 RMSNorm : une avant l’attention et une avant le FFN (D dimensions), plus q_norm et k_norm pour la QK-Norm (head_dim = 96 dimensions) ; ajoutez la dernière après toutes les couches (celle avant Linear dans la figure) : 4K + 1 = 33 au total.
+4ryrdt
+Take one token’s hidden state (D = 8 here). Its values are uneven, the largest being {0}.
+Prenons l’état caché d’un token (ici D = 8). Ses valeurs sont inégales, la plus grande valant {0}.
+56j5t1
+Average of the 8 squares: ({0}) / 8 = <b>{1}</b>. The dashed line marks this mean.
+Moyenne des 8 carrés : ({0}) / 8 = <b>{1}</b>. La ligne pointillée marque cette moyenne.
+85l8kb
+RMS = √({0} + ε) = <b>{1}</b>. ε = 1e-6 (<code>rms_norm_eps</code>) prevents division by zero. It measures how “big” the vector is overall. <code>rsqrt</code> computes 1/√(·) directly, which is faster than a square root followed by a division.
+RMS = √({0} + ε) = <b>{1}</b>. ε = 1e-6 (<code>rms_norm_eps</code>) évite la division par zéro. Elle mesure la « taille » globale du vecteur. <code>rsqrt</code> calcule directement 1/√(·), plus rapide qu’une racine suivie d’une division.
+mspsz1
+Every dimension is divided by {0}. The result has an RMS of exactly 1: the direction is unchanged, the scale is unified.
+Chaque dimension est divisée par {0}. Le résultat a une RMS d’exactement 1 : la direction est inchangée, l’échelle est uniformisée.
+1j7whl0
+x / RMS, new RMS = <b>{0}</b>
+x / RMS, nouvelle RMS = <b>{0}</b>
+1ipjjmg
+actually passed in as config.rms_norm_eps = 1e-6
+en pratique transmis via config.rms_norm_eps = 1e-6
+12bsl60
+γ, learnable, initialized to 1
+γ, apprenable, initialisé à 1
+1at2z1y
+---- norm() written step by step (equivalent to the above) ----
+---- norm() écrite étape par étape (équivalente à ce qui précède) ----
+1oe7fj1
+① square  ② mean
+① carré  ② moyenne
+vnquln
+④ multiply  ⑤ times γ
+④ multiplication  ⑤ fois γ
+wm0nj6
+at the end of the model: after the K layers, before lm_head
+en fin de modèle : après les K couches, avant lm_head
+1sq5ba1
+Linear Output Layer (LM Head)
+Couche de sortie Linear (LM Head)
+1qkl7aq
+The last hidden state is still a D-dimensional vector, but what we want is “which word comes next”. The output layer <code>lm_head</code> is a <b>D → V</b> linear layer (no bias): it takes the dot product of h with every word vector in the vocabulary, giving V scores called <b>logits</b>. The larger the dot product, the more “aligned” h is with that word.
+Le dernier état caché est encore un vecteur de dimension D, alors que nous voulons « quel est le mot suivant ». La couche de sortie <code>lm_head</code> est une couche linéaire <b>D → V</b> (sans biais) : elle calcule le produit scalaire de h avec le vecteur de chaque mot du vocabulaire, ce qui donne V scores appelés <b>logits</b>. Plus le produit scalaire est grand, plus h est « aligné » avec ce mot.
+1lhvwe5
+Input: the final normalized hidden states
+Entrée : les états cachés normalisés finaux
+jlrutx
+After K Transformer layers and the final RMSNorm we have a <code>[1, 4, D]</code> hidden state; each row corresponds to one input position.
+Après K couches Transformer et la RMSNorm finale, on obtient un état caché <code>[1, 4, D]</code> ; chaque ligne correspond à une position d’entrée.
+14x6pre
+Keep only the last position
+Ne garder que la dernière position
+1n37juf
+The vector at position i predicts token i+1. During generation we only care about “what comes after language”: <code>generate()</code> takes <code>logits[:, -1]</code>, or you can pass <code>logits_to_keep=1</code> so lm_head only computes the last position. During training all 4 rows are computed, learning 4 “predict the next word” tasks at once.
+Le vecteur en position i prédit le token i+1. Pendant la génération, seul compte « ce qui vient après language » : <code>generate()</code> prend <code>logits[:, -1]</code>, ou l’on peut passer <code>logits_to_keep=1</code> pour que lm_head ne calcule que la dernière position. À l’entraînement, les 4 lignes sont calculées, ce qui apprend 4 tâches « prédire le mot suivant » à la fois.
+1c8iext
+Dot product with every word in the vocabulary
+Produit scalaire avec chaque mot du vocabulaire
+1q6aexm
+Each row of W is a word vector. Taking the dot product of h with each row in turn gives that word’s logit (bars on the right: orange positive, blue negative).
+Chaque ligne de W est le vecteur d’un mot. Le produit scalaire de h avec chaque ligne donne le logit de ce mot (barres à droite : orange positif, bleu négatif).
+tk8mxv
+Weight tying: W is the embedding table
+Partage des poids : W est la table d’embeddings
+epjmkf
+Notice that W’s values are <b>exactly the same</b> as the embedding table in chapter 02. MiniMind uses one matrix for both input and output: on input, “id → vector” reads a row; on output, “vector → a score per id” takes a dot product with every row. This saves 6400×768 ≈ 4.9M parameters (<code>tie_word_embeddings=True</code>).
+Remarquez que les valeurs de W sont <b>exactement les mêmes</b> que la table d’embeddings du chapitre 02. MiniMind utilise une seule matrice en entrée et en sortie : en entrée, « id → vecteur » lit une ligne ; en sortie, « vecteur → un score par id » calcule un produit scalaire avec chaque ligne. Cela économise 6400×768 ≈ 4,9M de paramètres (<code>tie_word_embeddings=True</code>).
+17sk720
+W = <span style="color:var(--red)">the embedding table (the same matrix)</span>
+W = <span style="color:var(--red)">la table d’embeddings (la même matrice)</span>
+1vkc9lv
+LM Head: h · Wᵀ = logits
+LM Head : h · Wᵀ = logits
+8xi7uw
+MiniMindForCausalLM (MiniMind source)
+MiniMindForCausalLM (code source de MiniMind)
+vppwy9
+W (lm_head.weight)
+W (lm_head.weight)
+pczobt
+Hidden states H
+États cachés H
+15naf9b
+[V, D], only some words shown
+[V, D], seuls certains mots sont affichés
+10zp7ih
+Key points
+Points clés
+1l34n9o
+<b>Compute</b>: lm_head is a <code>[T, 768] × [768, 6400]</code> matrix multiplication. For large-vocabulary models (e.g. 150k words) this layer’s compute and memory cost is substantial, which is why inference computes only the last position.
+<b>Calcul</b> : lm_head est une multiplication matricielle <code>[T, 768] × [768, 6400]</code>. Pour les modèles à grand vocabulaire (par ex. 150k mots), le coût en calcul et en mémoire de cette couche est important ; c’est pourquoi l’inférence ne calcule que la dernière position.
+8t41zz
+<b>Training objective</b>: when <code>labels</code> are passed, forward shifts logits and labels by one internally and computes cross-entropy (<code>ignore_index=-100</code>) — i.e. “each position predicts the next word”; see chapter 09.
+<b>Objectif d’entraînement</b> : quand des <code>labels</code> sont fournis, forward décale en interne les logits et les labels d’une position et calcule l’entropie croisée (<code>ignore_index=-100</code>) — autrement dit « chaque position prédit le mot suivant » ; voir le chapitre 09.
+11v6dho
+<b>Geometric intuition</b>: a logit is a dot product, |h|·|W[v]|·cos(angle). The final RMSNorm normalizes |h|, so the model mainly “points” at the next word through <b>direction</b>.
+<b>Intuition géométrique</b> : un logit est un produit scalaire, |h|·|W[v]|·cos(angle). La RMSNorm finale normalise |h|, donc le modèle « pointe » surtout vers le mot suivant par la <b>direction</b>.
+kbrto7
+Top score: “{0}”
+Meilleur score : « {0} »
+bcklzh
+<code>{0}</code> has the highest logit ({1}) because h points closest to its vector. Logits can be any real numbers and are not probabilities yet — the next chapter turns them into probabilities with SoftMax.
+<code>{0}</code> a le logit le plus élevé ({1}) car h pointe au plus près de son vecteur. Les logits peuvent être n’importe quels réels et ne sont pas encore des probabilités — le chapitre suivant les transforme en probabilités avec SoftMax.
+d44znk
+shared with the embedding
+partagé avec l’embedding
+k1yr6z
+training: shifted cross-entropy (chapter 09)
+entraînement : entropie croisée décalée (chapitre 09)
+107nhsd
+generate() only takes the last position: logits = outputs.logits[:, -1]
+generate() ne prend que la dernière position : logits = outputs.logits[:, -1]
+ghhwou
+what lm_head does: one dot product for every word v in the vocabulary
+ce que fait lm_head : un produit scalaire pour chaque mot v du vocabulaire
+1rt01y6
+logits[v] = h · W[v]          (6400 of them in minimind-3, each over 768 dims)
+logits[v] = h · W[v]          (6400 fois dans minimind-3, chacun sur 768 dimensions)
