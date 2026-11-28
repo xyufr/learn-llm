@@ -350,3 +350,13 @@ svg .pkt { transition: transform .7s cubic-bezier(.5, 0, .2, 1); }
 .ch-nav a span { font: italic 700 16px var(--serif); color: var(--ink); }
 .ch-nav a.next { margin-left: auto; text-align: right; align-items: flex-end; }
 @media (max-width: 600px) { .ch-nav a { max-width: none; flex: 1; } }
+
+/* xyufr.com 标志（与 xyufr.com 首页一致） */
+.xyufr-mark { display: inline-flex; align-items: center; flex: none; padding-right: 14px; margin-right: -4px; border-right: 1px solid var(--line); line-height: 0; }
+.xyufr-mark svg { width: 30px; height: 30px; }
+.xyufr-mark .river { fill: none; stroke: #1740b0; stroke-width: 5; stroke-linecap: round; }
+.xyufr-mark .metro { fill: none; stroke: #c62b3b; stroke-width: 5; stroke-linecap: round; }
+.xyufr-mark .station { fill: #fff; stroke: #0b1a45; stroke-width: 2.5; transform-origin: 20px 20px; }
+.xyufr-mark:hover .station { animation: xyufr-blink .6s ease-out; }
+@keyframes xyufr-blink { 40% { fill: #c62b3b; transform: scale(1.25); } }
+@media (max-width: 820px) { .xyufr-mark { padding-right: 10px; } .xyufr-mark svg { width: 26px; height: 26px; } }
